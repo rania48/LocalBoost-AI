@@ -1,0 +1,59 @@
+"""Point d'entrée FastAPI de LocalBoost AI."""
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.config import get_settings
+from app.database import init_db
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    get_settings().validate()
+    init_db()
+    yield
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    app = FastAPI(title="LocalBoost AI — API", version="1.0.0", lifespan=lifespan,
+                  description="Agence marketing automatique multi-agents pour petits commerces. "
+                              "Authentification : jeton Bearer (15 min) + cookie de rafraîchissement HttpOnly.")
+    app.add_middleware(CORSMiddleware, allow_origins=[s.frontend_url], allow_credentials=True,
+                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        if int(request.headers.get("content-length") or 0) > 1_000_000:
+            return JSONResponse({"detail": "Requête trop volumineuse."}, status_code=413)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if s.is_production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
+    from app.api import auth
+    app.include_router(auth.router)
+    try:
+        from app.api import routes  # routes métier (phase 5)
+        app.include_router(routes.router)
+    except ImportError:
+        pass
+
+    @app.get("/api/health", tags=["Système"])
+    def health() -> dict:
+        return {"status": "ok", "mode": s.mode}
+
+    return app
+
+
+app = create_app()

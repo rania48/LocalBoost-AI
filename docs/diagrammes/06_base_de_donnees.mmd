@@ -1,0 +1,20 @@
+erDiagram
+    USER ||--o{ EMAIL_TOKEN : "liens à usage unique"
+    USER ||--o{ REFRESH_SESSION : "sessions"
+    USER ||--o{ BUSINESS : "possède"
+    BUSINESS ||--o{ SOCIAL_ACCOUNT : "Instagram"
+    BUSINESS ||--o{ ANALYSIS : "analyses"
+    ANALYSIS ||--|{ NICHE : "2 niches"
+    ANALYSIS ||--o{ CONTENT_PLAN : "plannings"
+    CONTENT_PLAN ||--|{ PLANNED_POST : "7 publications"
+    PLANNED_POST ||--o| POST_RESULT : "résultat"
+    USER { string id PK  text email_enc  string email_hash UK  string password_hash  string role  string status }
+    BUSINESS { string id PK  string user_id FK  string name  string address  float lat  float lon  string service_type }
+    SOCIAL_ACCOUNT { string id PK  string business_id FK  text access_token_enc  datetime revoked_at }
+    ANALYSIS { string id PK  string business_id FK  string status  float duration_s  json zone_json }
+    NICHE { string id PK  string analysis_id FK  int rank  int score }
+    CONTENT_PLAN { string id PK  string analysis_id FK  string parent_plan_id FK  string language }
+    PLANNED_POST { string id PK  string plan_id FK  string promo_code UK  string platform }
+    POST_RESULT { string id PK  string planned_post_id FK  int promo_uses }
+    CACHE_ENTRY { string key PK  datetime expires_at }
+    AUDIT_LOG { int id PK  string entry_hash  string prev_hash }

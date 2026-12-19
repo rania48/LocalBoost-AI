@@ -1,7 +1,7 @@
 """Connexion SQLite via SQLAlchemy."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Iterator
 
 from sqlalchemy import create_engine, event
@@ -16,7 +16,7 @@ class Base(DeclarativeBase):
 
 def utcnow() -> datetime:
     """Date UTC sans fuseau (SQLite ne conserve pas les fuseaux)."""
-    return datetime.now(UTC).replace(tzinfo=None)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def make_engine(url: str):

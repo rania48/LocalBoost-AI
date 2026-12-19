@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-19T16:41:25",
+  "mode": "demo",
+  "resultats": [
+    {
+      "commerce": "Dar Tajine (fictif)",
+      "type": "Restaurant marocain",
+      "statut": "done",
+      "duree_serveur_s": 0.04,
+      "duree_mesuree_client_s": 0.54,
+      "parallele": true,
+      "lieux_zone": 16,
+      "concurrents": 4,
+      "niches": [
+        "Employés de bureau, pause déjeuner 12h-14h (64)",
+        "Étudiants et lycéens, après les cours, 16h-19h (53)"
+      ],
+      "publications": 7,
+      "codes_uniques": true,
+      "plateformes": [
+        "instagram",
+        "tiktok"
+      ],
+      "pdf_octets": 50223,
+      "erreurs": [],
+      "sources": [
+        "Démonstration (données fictives)"
+      ]
+    },
+    {
+      "commerce": "Salon Belle Rose (fictif)",
+      "type": "Salon de beauté",
+      "statut": "done",
+      "duree_serveur_s": 0.03,
+      "duree_mesuree_client_s": 0.53,
+      "parallele": true,
+      "lieux_zone": 12,
+      "concurrents": 3,
+      "niches": [
+        "Touristes et voyageurs d'affaires, fin d'après-midi et soirée (53)",
+        "Étudiants et lycéens, après les cours, 16h-19h (53)"
+      ],
+      "publications": 7,
+      "codes_uniques": true,
+      "plateformes": [
+        "instagram",
+        "tiktok"
+      ],
+      "pdf_octets": 50065,
+      "erreurs": [],
+      "sources": [
+        "Démonstration (données fictives)"
+      ]
+    },
+    {
+      "commerce": "Atlas Fitness (fictif)",
+      "type": "Salle de sport",
+      "statut": "done",
+      "duree_serveur_s": 0.03,
+      "duree_mesuree_client_s": 0.54,
+      "parallele": true,
+      "lieux_zone": 10,
+      "concurrents": 2,
+      "niches": [
+        "Étudiants et lycéens, après les cours, 16h-19h (60)",
+        "Sportifs et jeunes actifs, début de soirée 18h-21h (51)"
+      ],
+      "publications": 7,
+      "codes_uniques": true,
+      "plateformes": [
+        "instagram",
+        "tiktok"
+      ],
+      "pdf_octets": 50212,
+      "erreurs": [],
+      "sources": [
+        "Démonstration (données fictives)"
+      ]
+    }
+  ]
+}

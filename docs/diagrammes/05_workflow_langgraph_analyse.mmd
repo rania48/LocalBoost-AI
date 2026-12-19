@@ -1,0 +1,37 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	geocode(geocode)
+	geo_zone(geo_zone)
+	competitor(competitor)
+	reputation(reputation)
+	calendar(calendar)
+	trend(trend)
+	performance(performance)
+	audience_discovery(audience_discovery)
+	content_creator(content_creator)
+	validate(validate)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> geocode;
+	audience_discovery --> content_creator;
+	calendar --> audience_discovery;
+	competitor --> audience_discovery;
+	content_creator --> validate;
+	geo_zone --> audience_discovery;
+	geocode --> calendar;
+	geocode --> competitor;
+	geocode --> geo_zone;
+	geocode --> performance;
+	geocode --> reputation;
+	geocode --> trend;
+	performance --> audience_discovery;
+	reputation --> audience_discovery;
+	trend --> audience_discovery;
+	validate --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

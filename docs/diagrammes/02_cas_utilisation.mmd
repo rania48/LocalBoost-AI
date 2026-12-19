@@ -1,0 +1,22 @@
+flowchart LR
+    C([👤 Commerçant])
+    A([👤 Administrateur])
+    S([⚙ Services externes])
+    subgraph Système LocalBoost AI
+      UC1((S'inscrire et<br/>confirmer l'e-mail))
+      UC2((Se connecter /<br/>gérer ses sessions))
+      UC3((Gérer sa fiche<br/>commerce))
+      UC4((Connecter / révoquer<br/>Instagram))
+      UC5((Lancer une analyse))
+      UC6((Consulter le rapport,<br/>la carte, les sources))
+      UC7((Modifier la niche))
+      UC8((Consulter, copier et<br/>exporter le planning PDF))
+      UC9((Saisir les codes<br/>promo utilisés))
+      UC10((Obtenir le bilan et<br/>le planning suivant))
+      UC11((Supprimer son compte))
+      UC12((Consulter le journal<br/>d'audit))
+    end
+    C --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11
+    A --- UC12
+    UC5 -.include.-> S
+    UC4 -.include.-> S

@@ -40,8 +40,22 @@ def compact_inputs(business: BusinessIn, collected: dict) -> dict:
     }
 
 
+# Affinité secteur x profil (méthode par règles) : multiplie le poids observé dans la zone.
+AFFINITY = {
+    "restaurant": {"Employés de bureau": 1.4, "Étudiants et lycéens": 1.1, "Touristes et promeneurs": 1.2, "Familles et clients des commerces voisins": 1.1},
+    "cafe": {"Étudiants et lycéens": 1.5, "Employés de bureau": 1.2, "Navetteurs et passants": 1.2},
+    "beaute": {"Familles et clients des commerces voisins": 1.5, "Employés de bureau": 1.1, "Touristes et voyageurs d'affaires": 1.1},
+    "sport": {"Sportifs et jeunes actifs": 1.6, "Étudiants et lycéens": 1.4, "Employés de bureau": 1.1},
+}
+
+
 def rule_based(business: BusinessIn, collected: dict) -> NicheOut:
-    profiles = (collected.get("zone") or {}).get("profiles") or []
+    from app.connectors.demo import business_kind
+    affinity = AFFINITY.get(business_kind(business.service_type), {})
+    raw = (collected.get("zone") or {}).get("profiles") or []
+    profiles = sorted(({**p, "weight": p["weight"] * affinity.get(p["label"], 1.0)} for p in raw), key=lambda p: -p["weight"])
+    total = sum(p["weight"] for p in profiles) or 1
+    profiles = [{**p, "weight": p["weight"] / total} for p in profiles]
     perf = collected.get("performance") or {}
     ages = (perf.get("demographics") or {}).get("age") or []
     top_age = max(ages, key=lambda a: a.get("value", 0))["key"] if ages else None

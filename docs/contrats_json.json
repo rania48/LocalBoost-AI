@@ -1,0 +1,1218 @@
+{
+  "BusinessIn": {
+    "properties": {
+      "id": {
+        "default": "",
+        "title": "Id",
+        "type": "string"
+      },
+      "name": {
+        "maxLength": 120,
+        "minLength": 1,
+        "title": "Name",
+        "type": "string"
+      },
+      "address": {
+        "maxLength": 255,
+        "minLength": 1,
+        "title": "Address",
+        "type": "string"
+      },
+      "city": {
+        "default": "",
+        "title": "City",
+        "type": "string"
+      },
+      "service_type": {
+        "maxLength": 120,
+        "minLength": 1,
+        "title": "Service Type",
+        "type": "string"
+      },
+      "avg_price": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Avg Price"
+      },
+      "highlights": {
+        "default": "",
+        "title": "Highlights",
+        "type": "string"
+      },
+      "lat": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Lat"
+      },
+      "lon": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Lon"
+      }
+    },
+    "required": [
+      "name",
+      "address",
+      "service_type"
+    ],
+    "title": "BusinessIn",
+    "type": "object"
+  },
+  "ZoneOut": {
+    "$defs": {
+      "AudienceProfile": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "weight",
+          "evidence"
+        ],
+        "title": "AudienceProfile",
+        "type": "object"
+      },
+      "Place": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "lat",
+          "lon",
+          "distance_m"
+        ],
+        "title": "Place",
+        "type": "object"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "radius_m": {
+        "default": 1000,
+        "title": "Radius M",
+        "type": "integer"
+      },
+      "counts": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "title": "Counts",
+        "type": "object"
+      },
+      "places": {
+        "items": {
+          "$ref": "#/$defs/Place"
+        },
+        "title": "Places",
+        "type": "array"
+      },
+      "profiles": {
+        "items": {
+          "$ref": "#/$defs/AudienceProfile"
+        },
+        "title": "Profiles",
+        "type": "array"
+      },
+      "provenance": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "required": [
+      "counts",
+      "places",
+      "profiles",
+      "provenance"
+    ],
+    "title": "ZoneOut",
+    "type": "object"
+  },
+  "CompetitorsOut": {
+    "$defs": {
+      "Competitor": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "integer"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Website"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Instagram"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Facebook"
+          }
+        },
+        "required": [
+          "name",
+          "lat",
+          "lon",
+          "distance_m"
+        ],
+        "title": "Competitor",
+        "type": "object"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "supported": {
+        "default": true,
+        "title": "Supported",
+        "type": "boolean"
+      },
+      "count": {
+        "title": "Count",
+        "type": "integer"
+      },
+      "nearest_m": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Nearest M"
+      },
+      "online_presence_rate": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Online Presence Rate"
+      },
+      "competitors": {
+        "items": {
+          "$ref": "#/$defs/Competitor"
+        },
+        "title": "Competitors",
+        "type": "array"
+      },
+      "opportunities": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Opportunities",
+        "type": "array"
+      },
+      "provenance": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "required": [
+      "count",
+      "nearest_m",
+      "online_presence_rate",
+      "competitors",
+      "opportunities",
+      "provenance"
+    ],
+    "title": "CompetitorsOut",
+    "type": "object"
+  },
+  "ReputationOut": {
+    "$defs": {
+      "Point": {
+        "properties": {
+          "text": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Text",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source_url"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "SourceRef": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "published_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Published Date"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "SourceRef",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "found": {
+        "title": "Found",
+        "type": "boolean"
+      },
+      "summary": {
+        "title": "Summary",
+        "type": "string"
+      },
+      "strengths": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Point"
+        },
+        "title": "Strengths",
+        "type": "array"
+      },
+      "weaknesses": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Point"
+        },
+        "title": "Weaknesses",
+        "type": "array"
+      },
+      "sources": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "title": "Sources",
+        "type": "array"
+      },
+      "generator": {
+        "title": "Generator",
+        "type": "string"
+      },
+      "provenance": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "required": [
+      "found",
+      "summary",
+      "generator",
+      "provenance"
+    ],
+    "title": "ReputationOut",
+    "type": "object"
+  },
+  "CalendarOut": {
+    "$defs": {
+      "Occasion": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "nationale",
+              "religieuse",
+              "saisonniere"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "idea": {
+            "title": "Idea",
+            "type": "string"
+          },
+          "approximate": {
+            "default": false,
+            "title": "Approximate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "name",
+          "kind",
+          "idea"
+        ],
+        "title": "Occasion",
+        "type": "object"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "start": {
+        "title": "Start",
+        "type": "string"
+      },
+      "end": {
+        "title": "End",
+        "type": "string"
+      },
+      "occasions": {
+        "items": {
+          "$ref": "#/$defs/Occasion"
+        },
+        "title": "Occasions",
+        "type": "array"
+      },
+      "provenance": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "required": [
+      "start",
+      "end",
+      "occasions",
+      "provenance"
+    ],
+    "title": "CalendarOut",
+    "type": "object"
+  },
+  "TrendsOut": {
+    "$defs": {
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "SourceRef": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "published_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Published Date"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "SourceRef",
+        "type": "object"
+      },
+      "Trend": {
+        "properties": {
+          "title": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 400,
+            "title": "Description",
+            "type": "string"
+          },
+          "format": {
+            "default": "",
+            "title": "Format",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "source_url"
+        ],
+        "title": "Trend",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "found": {
+        "title": "Found",
+        "type": "boolean"
+      },
+      "trends": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Trend"
+        },
+        "title": "Trends",
+        "type": "array"
+      },
+      "sources": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "title": "Sources",
+        "type": "array"
+      },
+      "generator": {
+        "title": "Generator",
+        "type": "string"
+      },
+      "provenance": {
+        "$ref": "#/$defs/Provenance"
+      }
+    },
+    "required": [
+      "found",
+      "generator",
+      "provenance"
+    ],
+    "title": "TrendsOut",
+    "type": "object"
+  },
+  "PerformanceOut": {
+    "$defs": {
+      "FormatStat": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "posts": {
+            "title": "Posts",
+            "type": "integer"
+          },
+          "avg_views": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Views"
+          },
+          "avg_engagement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Engagement Rate"
+          }
+        },
+        "required": [
+          "key",
+          "posts",
+          "avg_views",
+          "avg_engagement_rate"
+        ],
+        "title": "FormatStat",
+        "type": "object"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "collected_at": {
+            "title": "Collected At",
+            "type": "string"
+          },
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "collected_at"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "connected": {
+        "title": "Connected",
+        "type": "boolean"
+      },
+      "message": {
+        "default": "",
+        "title": "Message",
+        "type": "string"
+      },
+      "posts_analyzed": {
+        "default": 0,
+        "title": "Posts Analyzed",
+        "type": "integer"
+      },
+      "avg_engagement_rate": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Avg Engagement Rate"
+      },
+      "best_format": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Best Format"
+      },
+      "best_hour": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Best Hour"
+      },
+      "by_format": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/FormatStat"
+        },
+        "title": "By Format",
+        "type": "array"
+      },
+      "by_hour": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/FormatStat"
+        },
+        "title": "By Hour",
+        "type": "array"
+      },
+      "top_posts": {
+        "default": [],
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "title": "Top Posts",
+        "type": "array"
+      },
+      "demographics": {
+        "additionalProperties": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "default": {},
+        "title": "Demographics",
+        "type": "object"
+      },
+      "followers": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Followers"
+      },
+      "provenance": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Provenance"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "required": [
+      "connected"
+    ],
+    "title": "PerformanceOut",
+    "type": "object"
+  },
+  "NicheOut": {
+    "$defs": {
+      "NicheItem": {
+        "properties": {
+          "rank": {
+            "maximum": 2,
+            "minimum": 1,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Label",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "justification": {
+            "maxLength": 800,
+            "minLength": 10,
+            "title": "Justification",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rank",
+          "label",
+          "score",
+          "justification"
+        ],
+        "title": "NicheItem",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "niches": {
+        "items": {
+          "$ref": "#/$defs/NicheItem"
+        },
+        "title": "Niches",
+        "type": "array"
+      },
+      "generator": {
+        "title": "Generator",
+        "type": "string"
+      }
+    },
+    "required": [
+      "niches",
+      "generator"
+    ],
+    "title": "NicheOut",
+    "type": "object"
+  },
+  "PlanOut": {
+    "$defs": {
+      "PostItem": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "time": {
+            "pattern": "^\\d{2}:\\d{2}$",
+            "title": "Time",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "instagram",
+              "tiktok"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "format": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Format",
+            "type": "string"
+          },
+          "idea": {
+            "maxLength": 300,
+            "minLength": 5,
+            "title": "Idea",
+            "type": "string"
+          },
+          "hook": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Hook",
+            "type": "string"
+          },
+          "script": {
+            "maxLength": 1200,
+            "minLength": 10,
+            "title": "Script",
+            "type": "string"
+          },
+          "caption": {
+            "maxLength": 2200,
+            "minLength": 10,
+            "title": "Caption",
+            "type": "string"
+          },
+          "hashtags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 15,
+            "minItems": 3,
+            "title": "Hashtags",
+            "type": "array"
+          },
+          "location_tag": {
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Location Tag",
+            "type": "string"
+          },
+          "cta": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Cta",
+            "type": "string"
+          },
+          "promo_code": {
+            "default": "",
+            "title": "Promo Code",
+            "type": "string"
+          },
+          "justification": {
+            "maxLength": 800,
+            "minLength": 10,
+            "title": "Justification",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "time",
+          "platform",
+          "format",
+          "idea",
+          "hook",
+          "script",
+          "caption",
+          "hashtags",
+          "location_tag",
+          "cta",
+          "justification"
+        ],
+        "title": "PostItem",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "language": {
+        "default": "fr",
+        "enum": [
+          "fr",
+          "ar"
+        ],
+        "title": "Language",
+        "type": "string"
+      },
+      "posts": {
+        "items": {
+          "$ref": "#/$defs/PostItem"
+        },
+        "title": "Posts",
+        "type": "array"
+      },
+      "generator": {
+        "title": "Generator",
+        "type": "string"
+      }
+    },
+    "required": [
+      "posts",
+      "generator"
+    ],
+    "title": "PlanOut",
+    "type": "object"
+  },
+  "ReviewOut": {
+    "$defs": {
+      "PostScore": {
+        "properties": {
+          "post_id": {
+            "title": "Post Id",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "promo_uses": {
+            "title": "Promo Uses",
+            "type": "integer"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "engagement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engagement Rate"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "post_id",
+          "day",
+          "platform",
+          "format",
+          "promo_uses",
+          "views",
+          "engagement_rate",
+          "score"
+        ],
+        "title": "PostScore",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "has_data": {
+        "title": "Has Data",
+        "type": "boolean"
+      },
+      "total_promo_uses": {
+        "title": "Total Promo Uses",
+        "type": "integer"
+      },
+      "scores": {
+        "items": {
+          "$ref": "#/$defs/PostScore"
+        },
+        "title": "Scores",
+        "type": "array"
+      },
+      "best_posts": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Best Posts",
+        "type": "array"
+      },
+      "weak_posts": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Weak Posts",
+        "type": "array"
+      },
+      "niche_confirmed": {
+        "title": "Niche Confirmed",
+        "type": "boolean"
+      },
+      "summary": {
+        "title": "Summary",
+        "type": "string"
+      },
+      "recommendations": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Recommendations",
+        "type": "array"
+      },
+      "instructions_for_next": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Instructions For Next",
+        "type": "array"
+      },
+      "generator": {
+        "title": "Generator",
+        "type": "string"
+      }
+    },
+    "required": [
+      "has_data",
+      "total_promo_uses",
+      "scores",
+      "best_posts",
+      "weak_posts",
+      "niche_confirmed",
+      "summary",
+      "recommendations",
+      "instructions_for_next",
+      "generator"
+    ],
+    "title": "ReviewOut",
+    "type": "object"
+  }
+}

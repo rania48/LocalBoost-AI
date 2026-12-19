@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor C as Commerçant
+    participant FE as React
+    participant API as FastAPI
+    participant DB as SQLite
+    participant G as LangGraph
+    participant AG as 6 agents de collecte
+    participant X as Connecteurs (OSM, Tavily, AlAdhan, Instagram)
+    participant LLM as LLM (Gemini→Groq→Ollama)
+    C->>FE: « Lancer l'analyse »
+    FE->>API: POST /api/businesses/{id}/analyses (JWT)
+    API->>DB: contrôle de propriété + limite 3/jour
+    API->>DB: Analysis(status=pending)
+    API-->>FE: 202 {id}
+    API->>G: tâche de fond run_analysis()
+    G->>X: géocodage (si besoin)
+    par Exécution parallèle
+        G->>AG: Geo-Zone, Competitor, Reputation, Calendar, Trend, Performance
+        AG->>X: appels via connecteurs (cache, délais)
+        AG->>LLM: extraction structurée (Reputation, Trend)
+    end
+    G->>LLM: Audience Discovery (2 niches, JSON validé, 1 nouvelle tentative)
+    G->>LLM: Content Creator (7 publications)
+    G->>G: validate (7 posts, codes uniques)
+    G->>DB: zone, concurrents, niches, planning, erreurs, horaires
+    loop toutes les secondes
+        FE->>API: GET /api/analyses/{id}
+        API-->>FE: progression par agent
+    end
+    FE-->>C: rapport, carte, niches, planning

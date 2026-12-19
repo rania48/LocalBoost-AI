@@ -35,6 +35,16 @@ def public_config() -> dict:
             "tavily_configured": bool(s.tavily_api_key), "analyses_per_day": s.analyses_per_business_per_day}
 
 
+@router.get("/dev/outbox", tags=["Système"])
+def dev_outbox(email: str) -> list[dict]:
+    """Boîte d'envoi de démonstration : disponible SEULEMENT en développement + mode démo + sans SMTP."""
+    s = get_settings()
+    if s.is_production or not s.is_demo or s.smtp_host:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable.")
+    from app.services.email import OUTBOX
+    return [m for m in OUTBOX if m["to"].lower() == email.strip().lower()][-3:]
+
+
 # ---------------------------------------------------------------- Commerces
 def _business_out(db: Session, b: Business) -> BusinessOut:
     acc = db.scalar(select(SocialAccount).where(SocialAccount.business_id == b.id, SocialAccount.revoked_at.is_(None)))

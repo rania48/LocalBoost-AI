@@ -4,9 +4,13 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.database import init_db
@@ -23,7 +27,7 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     s = get_settings()
-    app = FastAPI(title="LocalBoost AI — API", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="LocalBoost AI — API", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None,
                   description="Agence marketing automatique multi-agents pour petits commerces. "
                               "Authentification : jeton Bearer (15 min) + cookie de rafraîchissement HttpOnly.")
     app.add_middleware(CORSMiddleware, allow_origins=[s.frontend_url], allow_credentials=True,
@@ -44,6 +48,15 @@ def create_app() -> FastAPI:
     from app.api import auth, routes
     app.include_router(auth.router)
     app.include_router(routes.router)
+
+    # Swagger servi en local (fonctionne sans accès à un CDN)
+    app.mount("/static/swagger", StaticFiles(directory=Path(__file__).parent / "assets" / "swagger"), name="swagger")
+
+    @app.get("/docs", include_in_schema=False)
+    def swagger_ui():
+        return get_swagger_ui_html(openapi_url="/openapi.json", title="LocalBoost AI — Swagger",
+                                   swagger_js_url="/static/swagger/swagger-ui-bundle.js", swagger_css_url="/static/swagger/swagger-ui.css",
+                                   swagger_favicon_url="/static/swagger/swagger-ui.css")
 
     @app.get("/api/health", tags=["Système"])
     def health() -> dict:

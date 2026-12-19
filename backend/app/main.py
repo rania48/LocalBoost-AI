@@ -41,13 +41,9 @@ def create_app() -> FastAPI:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
-    from app.api import auth
+    from app.api import auth, routes
     app.include_router(auth.router)
-    try:
-        from app.api import routes  # routes métier (phase 5)
-        app.include_router(routes.router)
-    except ImportError:
-        pass
+    app.include_router(routes.router)
 
     @app.get("/api/health", tags=["Système"])
     def health() -> dict:

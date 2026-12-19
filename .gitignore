@@ -1,0 +1,29 @@
+# Secrets
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Bases et caches locaux
+*.db
+*.sqlite3
+backend/cache/
+
+# Node
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
+LocalBoost_AI_PFA.zip

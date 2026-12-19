@@ -6,6 +6,11 @@ externes réels (Nominatim, Overpass, Tavily, AlAdhan, Gemini/Groq, Instagram) �
 l'environnement de développement : ils sont codés et testés avec des **réponses HTTP simulées** (respx), mais **pas avec
 les vrais services**. Aucun test avec un vrai compte Instagram ni avec un commerce partenaire n'a eu lieu.
 
+**Réinstallation à blanc** (ZIP décompressé dans un dossier vierge, environnement Linux du PC de l'utilisateur, Python 3.10.12,
+Node 22) : installation par `scripts/installer.sh` en 52 s, **78/78 tests réussis**, validation des trois commerces réussie
+(0,62 à 0,64 s en démo), frontend et Swagger accessibles. Le navigateur Playwright n'a pas pu être téléchargé dans cet
+environnement : le parcours E2E a été exécuté dans l'environnement de développement (Chrome local).
+
 Statuts : **Validé** = fonctionnalité réalisée et vérifiée par un test exécuté · **Partiellement validé** = réalisée et
 testée, mais une partie n'a pas pu être vérifiée en conditions réelles · **Bloqué** = non réalisable sans intervention externe.
 

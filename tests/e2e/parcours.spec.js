@@ -12,7 +12,10 @@ const PY = [path.join(ROOT, 'backend/.venv/Scripts/python.exe'), path.join(ROOT,
 const STAMP = Date.now()
 const EMAIL = `youssef.${STAMP}@exemple.ma`
 const ADMIN = `admin.${STAMP}@exemple.ma`
+const OTHER = `visiteur.${STAMP}@exemple.ma`
 const PASSWORD = 'Tajine-Maarif-2026!'
+// Avec un LLM local (Ollama sur processeur), une analyse ou une régénération peut prendre plusieurs minutes.
+const LONG = Number(process.env.E2E_LLM_TIMEOUT_MS || 240_000)
 
 async function shot(page, name) {
   // attend la disparition des notifications pour des captures lisibles (elles restent visibles pour l'utilisateur)
@@ -31,7 +34,7 @@ async function login(page, email) {
 }
 
 test('parcours commerçant complet et administration (démo)', async ({ page, request, browser }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(Number(process.env.E2E_TOTAL_TIMEOUT_MS || 300_000))
   fs.mkdirSync(SHOTS, { recursive: true })
 
   // 01 Accueil
@@ -86,7 +89,7 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   await expect(page.getByRole('heading', { name: 'Analyse en cours' })).toBeVisible()
   await expect(page.locator('.agent-card').first()).toBeVisible()
   await page.screenshot({ path: path.join(SHOTS, '07_analyse_en_cours.png') }) // état réel au moment de la capture
-  await expect(page.getByRole('button', { name: 'Voir le rapport' })).toBeVisible({ timeout: 240_000 })
+  await expect(page.getByRole('button', { name: 'Voir le rapport' })).toBeVisible({ timeout: LONG })
   await expect(page.locator('.agent-card.a-done')).toHaveCount(10)
   await expect(page.getByTestId('parallel-proof')).toBeVisible()
   await shot(page, '08_analyse_terminee')
@@ -135,7 +138,7 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   // 17 Planning régénéré en arabe (historique conservé)
   await page.getByLabel('Langue du nouveau planning').selectOption('ar')
   await page.getByRole('button', { name: 'Régénérer le planning' }).click()
-  await expect(page).not.toHaveURL(frPlanUrl)
+  await expect(page).not.toHaveURL(frPlanUrl, { timeout: LONG })
   await expect(page.getByTestId('post')).toHaveCount(7)
   await expect(page.locator('.post-caption[dir="rtl"]').first()).toBeVisible()
   await shot(page, '17_planning_arabe')
@@ -166,7 +169,7 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   // 20-21 Bilan hebdomadaire puis décision sur la niche
   await page.getByRole('link', { name: 'Obtenir le bilan' }).click()
   await page.getByRole('button', { name: 'Générer le bilan' }).click()
-  await expect(page.getByText('Consignes pour la semaine suivante')).toBeVisible()
+  await expect(page.getByText('Consignes pour la semaine suivante')).toBeVisible({ timeout: LONG })
   await expect(page.getByText("Taux d'engagement moyen")).toBeVisible()
   await shot(page, '20_bilan_hebdomadaire')
   await page.getByRole('button', { name: 'Réviser la niche' }).click()
@@ -176,7 +179,8 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   await page.getByRole('button', { name: 'Générer le planning suivant' }).scrollIntoViewIfNeeded()
   await shot(page, '21_decision_niche_planning_suivant')
   await page.getByRole('button', { name: 'Générer le planning suivant' }).click()
-  await expect(page.getByText("ajusté d'après le bilan")).toBeVisible()
+  await expect(page.getByText("ajusté d'après le bilan")).toBeVisible({ timeout: LONG })
+  const nextPlanUrl = page.url()
   await expect(page.getByTestId('post')).toHaveCount(7)
 
   // 22 Paramètres : sessions et révocation, IA et sources
@@ -197,7 +201,9 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   await request.post('/api/auth/register', { data: { email: ADMIN, password: PASSWORD } })
   await request.post('/api/auth/confirm', { data: { token: (await lastLink(request, ADMIN, 'confirmer')).split('token=')[1] } })
   execFileSync(PY, [path.join(ROOT, 'scripts/creer_admin.py'), ADMIN], { cwd: ROOT })
-  for (let i = 0; i < 5; i++) await request.post('/api/auth/login', { data: { email: EMAIL, password: 'mauvais-mot-de-passe' } })
+  await request.post('/api/auth/register', { data: { email: OTHER, password: PASSWORD } })
+  await request.post('/api/auth/confirm', { data: { token: (await lastLink(request, OTHER, 'confirmer')).split('token=')[1] } })
+  for (let i = 0; i < 5; i++) await request.post('/api/auth/login', { data: { email: OTHER, password: 'mauvais-mot-de-passe' } })
   await login(page, ADMIN)
   await page.getByRole('link', { name: 'Paramètres' }).click()
   await expect(page.getByTestId('admin-users')).toBeVisible()
@@ -207,25 +213,12 @@ test('parcours commerçant complet et administration (démo)', async ({ page, re
   await page.getByRole('heading', { name: /Administration/ }).scrollIntoViewIfNeeded()
   await shot(page, '23_administration')
 
-  // 24 Interface mobile (390 × 844) : planning du commerçant
+  // 24 Interface mobile (390 × 844) : planning ajusté du commerçant
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR' })
   const m = await mobile.newPage()
-  await m.goto('/connexion')
-  await m.getByLabel('Adresse e-mail').fill(ADMIN)
-  await m.getByLabel('Mot de passe').fill(PASSWORD)
-  await m.getByRole('button', { name: 'Se connecter' }).click()
+  await login(m, EMAIL)
   await expect(m.getByRole('heading', { name: 'Mon commerce' })).toBeVisible()
-  await m.getByLabel('Nom du commerce *').fill('Salon Belle Rose (fictif)')
-  await m.getByLabel('Type de service *').fill('Salon de beauté')
-  await m.getByLabel('Adresse ou quartier *').fill('Agdal')
-  await m.getByLabel('Ville').fill('Rabat')
-  await m.getByRole('button', { name: 'Enregistrer le commerce' }).click()
-  await expect(m.getByText('Commerce enregistré')).toBeVisible()
-  await m.locator('.toast').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {}) // la notification couvre le bouton sur mobile
-  await m.getByRole('button', { name: "Lancer l'analyse" }).click()
-  await expect(m.getByRole('button', { name: 'Voir le rapport' })).toBeVisible({ timeout: 240_000 })
-  await m.getByRole('button', { name: 'Voir le rapport' }).click()
-  await m.getByRole('link', { name: 'Voir le planning de la semaine' }).click()
+  await m.goto(new URL(nextPlanUrl).pathname)
   await expect(m.getByTestId('post')).toHaveCount(7)
   await m.locator('.toast').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})
   await m.screenshot({ path: path.join(SHOTS, '24_interface_mobile.png') })

@@ -123,7 +123,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 43380,
+                  "duration": 39756,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -132,7 +132,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-21T12:08:05.320Z",
+                  "startTime": "2026-12-21T12:10:23.716Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -142,7 +142,7 @@
           ],
           "id": "62155ee625a5457945c5-a1f335c6928e13584ab9",
           "file": "parcours.spec.js",
-          "line": 33,
+          "line": 36,
           "column": 1
         }
       ]
@@ -150,8 +150,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-21T12:08:05.016Z",
-    "duration": 43905.836,
+    "startTime": "2026-12-21T12:10:23.274Z",
+    "duration": 40595.071,
     "expected": 1,
     "skipped": 0,
     "unexpected": 0,

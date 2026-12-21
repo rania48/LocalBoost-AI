@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import MapView, { CAT_LABELS } from '../components/MapView.jsx'
 import { Badge, Button, Card, DemoBadge, Empty, Field, PageHead, Source, Spinner, useAsync, useToast } from '../components/ui.jsx'
 import { api } from '../services/api.js'
+import { methodLabel } from './Plan.jsx'
 
 function NicheCard({ n, onSaved }) {
   const [editing, setEditing] = useState(false)
@@ -22,7 +23,8 @@ function NicheCard({ n, onSaved }) {
       ) : <h3>{n.label}</h3>}
       <div className="score"><div className="bar"><i style={{ width: `${n.score}%` }} /></div><b>{n.score}/100</b><span className="muted small">score indicatif</span></div>
       <p>{n.justification}</p>
-      <p className="muted small">Preuves : {n.evidence.join(' · ')}</p>
+      <p className="muted small">Preuves : {n.evidence.filter((e) => !e.startsWith('générateur')).join(' · ')}</p>
+      <p className="method-tag">Méthode : {methodLabel((n.evidence.find((e) => e.startsWith('générateur')) || '').replace('générateur : ', ''))}</p>
       {!editing && <Button variant="ghost" onClick={() => setEditing(true)}>Modifier la niche</Button>}
     </div>
   )
@@ -87,7 +89,7 @@ export default function Report() {
             {a.reputation.strengths.length > 0 && <><h3 className="h3">Points forts</h3><ul>{a.reputation.strengths.map((p, i) => <li key={i}>{p.text} <a href={p.source_url} target="_blank" rel="noreferrer">source</a></li>)}</ul></>}
             {a.reputation.weaknesses.length > 0 && <><h3 className="h3">Points faibles</h3><ul>{a.reputation.weaknesses.map((p, i) => <li key={i}>{p.text} <a href={p.source_url} target="_blank" rel="noreferrer">source</a></li>)}</ul></>}
             {a.reputation.sources.length > 0 && <details><summary>Sources ({a.reputation.sources.length})</summary><ul>{a.reputation.sources.map((s, i) => <li key={i}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>{s.published_date && ` · ${s.published_date}`}</li>)}</ul></details>}
-            <Source provenance={a.reputation.provenance} /><p className="muted small">Analyse : {a.reputation.generator}</p>
+            <Source provenance={a.reputation.provenance} /><p className="muted small">Analyse : {methodLabel(a.reputation.generator)}</p>
           </> : <Empty>Recherche de réputation indisponible.</Empty>}
         </Card>
       </div>
@@ -103,7 +105,7 @@ export default function Report() {
         <Card title="Tendances du secteur">
           {a.trends ? (a.trends.trends.length ? <ul>{a.trends.trends.map((t, i) => <li key={i}><b>{t.title}</b>{t.format && <Badge>{t.format}</Badge>}<p className="muted small">{t.description} <a href={t.source_url} target="_blank" rel="noreferrer">source</a></p></li>)}</ul>
             : <Empty>Aucune tendance exploitable trouvée.</Empty>) : <Empty>Recherche de tendances indisponible.</Empty>}
-          {a.trends && <><Source provenance={a.trends.provenance} /><p className="muted small">Analyse : {a.trends.generator}</p></>}
+          {a.trends && <><Source provenance={a.trends.provenance} /><p className="muted small">Analyse : {methodLabel(a.trends.generator)}</p></>}
         </Card>
       </div>
 

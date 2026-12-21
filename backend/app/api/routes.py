@@ -16,7 +16,7 @@ from app.connectors import gateway, instagram, llm
 from app.connectors.base import ExternalServiceError, NotConfiguredError
 from app.database import get_db, utcnow
 from app.models import Analysis, Business, ContentPlan, Niche, PostResult, SocialAccount, User
-from app.schemas.api import (AnalysisCreate, BusinessCreate, BusinessOut, BusinessUpdate, InstagramCode, InstagramStatus, NicheUpdate,
+from app.schemas.api import (AnalysisCreate, BusinessCreate, BusinessOut, BusinessUpdate, InstagramCode, InstagramStatus, NicheDecisionIn, NicheUpdate,
                              PostResultIn, RegenerateIn)
 from app.security import encrypt
 from app.services import analysis as svc
@@ -232,13 +232,49 @@ async def regenerate_plan(analysis_id: str, body: RegenerateIn, user: User = Dep
     from app.agents.common import AgentError
     from app.schemas.agents import BusinessIn, NicheItem
     niches = [NicheItem(rank=n.rank, label=n.label, score=n.score, justification=n.justification) for n in a.niches]
+    instructions, parent_id = [], None
+    if body.parent_plan_id:
+        parent = owned_plan(db, user, body.parent_plan_id)
+        if parent.analysis_id != a.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Ressource introuvable.")
+        review = (parent.review_json or {}).get("review") or {}
+        instructions, parent_id = list(review.get("instructions_for_next") or []), parent.id
+        decision = (parent.review_json or {}).get("niche_decision") or {}
+        if decision.get("decision") == "reviser":
+            instructions.append(f"La niche principale a été révisée par le commerçant : « {decision.get('label')} ».")
     try:
-        plan = await content_creator.run(BusinessIn.model_validate(svc.business_dict(b)), niches, svc.collected_from(a), body.language)
+        plan = await content_creator.run(BusinessIn.model_validate(svc.business_dict(b)), niches, svc.collected_from(a), body.language,
+                                         instructions)
     except AgentError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, exc.message)
-    cp = svc.save_plan(db, a.id, plan.model_dump(), a.niches[0].id, None, b.name)
+    cp = svc.save_plan(db, a.id, plan.model_dump(), a.niches[0].id, parent_id, b.name)
     db.commit()
     return svc.plan_dict(cp)
+
+
+@router.post("/plans/{plan_id}/niche-decision", tags=["Résultats"])
+def niche_decision(plan_id: str, body: NicheDecisionIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+    """Après le bilan : le commerçant valide la niche principale ou la révise (historique conservé dans le planning)."""
+    cp = owned_plan(db, user, plan_id)
+    if not (cp.review_json or {}).get("review"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Générez d'abord le bilan de ce planning.")
+    a = db.get(Analysis, cp.analysis_id)
+    niche = db.get(Niche, cp.niche_id) if cp.niche_id else (a.niches[0] if a.niches else None)
+    if niche is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Aucune niche associée à ce planning.")
+    previous = niche.label
+    if body.decision == "reviser":
+        if not body.label:
+            raise HTTPException(422, "Indiquez la nouvelle niche.")
+        niche.label = body.label
+        if body.justification:
+            niche.justification = body.justification
+        niche.edited_by_user = True
+    cp.review_json = {**cp.review_json, "niche_decision": {"decision": body.decision, "previous": previous, "label": niche.label,
+                                                          "at": utcnow().isoformat()}}
+    audit(db, user.id, f"niche.{'validated' if body.decision == 'valider' else 'revised'}", target=niche.id)
+    db.commit()
+    return {"decision": body.decision, "niche": {"id": niche.id, "label": niche.label, "previous": previous}}
 
 
 # ---------------------------------------------------------------- Plannings, résultats, bilans

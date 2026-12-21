@@ -181,3 +181,24 @@ def test_swagger_available(client):
     spec = client.get("/openapi.json").json()
     assert "/api/businesses/{business_id}/analyses" in spec["paths"] and "/api/plans/{plan_id}/pdf" in spec["paths"]
     assert client.get("/docs").status_code == 200
+
+
+def test_niche_decision_and_next_plan_from_review(client, auth):
+    b = create_business(client, auth)
+    a = run_analysis(client, auth, b["id"])
+    plan_id = a["plans"][0]["id"]
+    assert client.post(f"/api/plans/{plan_id}/niche-decision", headers=auth, json={"decision": "valider"}).status_code == 409
+    posts = client.get(f"/api/plans/{plan_id}", headers=auth).json()["posts"]
+    for i, p in enumerate(posts):  # vues nulles : aucune division par zéro, aucun taux inventé
+        client.put(f"/api/posts/{p['id']}/result", headers=auth, json={"promo_uses": 2 if i == 0 else 0, "views": 0, "likes": 3})
+    rev = client.post(f"/api/plans/{plan_id}/review", headers=auth).json()
+    assert rev["review"]["avg_engagement_rate"] is None and rev["review"]["collect"]["posts_with_results"] == 7
+    assert list(rev["timings"]) == ["results_collector", "performance_checker", "content_creator", "validate"]
+    assert client.post(f"/api/plans/{plan_id}/niche-decision", headers=auth, json={"decision": "reviser"}).status_code == 422
+    d = client.post(f"/api/plans/{plan_id}/niche-decision", headers=auth,
+                    json={"decision": "reviser", "label": "Salariés des bureaux voisins"}).json()
+    assert d["niche"]["label"] == "Salariés des bureaux voisins" and d["niche"]["previous"] != d["niche"]["label"]
+    nxt = client.post(f"/api/analyses/{a['id']}/plans", headers=auth, json={"language": "fr", "parent_plan_id": plan_id}).json()
+    assert nxt["parent_plan_id"] == plan_id and len(nxt["posts"]) == 7
+    stored = client.get(f"/api/plans/{plan_id}", headers=auth).json()["review"]["niche_decision"]
+    assert stored["decision"] == "reviser"

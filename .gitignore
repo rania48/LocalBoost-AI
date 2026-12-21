@@ -33,3 +33,5 @@ LocalBoost_AI_PFA.zip
 *.db-wal
 *.db-journal
 logs/
+_a_supprimer/
+_sync/

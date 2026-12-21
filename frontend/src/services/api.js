@@ -79,7 +79,8 @@ export const api = {
   analyses: (id) => request(`/api/businesses/${id}/analyses`),
   analysis: (id) => request(`/api/analyses/${id}`),
   updateNiche: (id, label, justification) => request(`/api/niches/${id}`, { method: 'PUT', body: { label, justification } }),
-  regeneratePlan: (analysisId, language) => request(`/api/analyses/${analysisId}/plans`, { method: 'POST', body: { language } }),
+  regeneratePlan: (analysisId, language, parentPlanId = null) => request(`/api/analyses/${analysisId}/plans`, { method: 'POST', body: { language, parent_plan_id: parentPlanId } }),
+  nicheDecision: (planId, decision, label) => request(`/api/plans/${planId}/niche-decision`, { method: 'POST', body: { decision, label } }),
   plan: (id) => request(`/api/plans/${id}`),
   async downloadPdf(id, filename) {
     const res = await request(`/api/plans/${id}/pdf`, { raw: true })
@@ -90,4 +91,12 @@ export const api = {
   saveResult: (postId, r) => request(`/api/posts/${postId}/result`, { method: 'PUT', body: r }),
   review: (planId) => request(`/api/plans/${planId}/review`, { method: 'POST' }),
   results: (businessId) => request(`/api/businesses/${businessId}/results`),
+}
+
+export const admin = {
+  users: () => request('/api/admin/users'),
+  suspend: (id) => request(`/api/admin/users/${id}/suspend`, { method: 'POST' }),
+  reactivate: (id) => request(`/api/admin/users/${id}/reactivate`, { method: 'POST' }),
+  alerts: () => request('/api/admin/alerts'),
+  verifyAudit: () => request('/api/admin/audit/verify'),
 }

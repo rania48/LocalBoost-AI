@@ -1,7 +1,13 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, DemoBadge, PageHead, Spinner, useAsync, useToast } from '../components/ui.jsx'
 import { api } from '../services/api.js'
+
+export function methodLabel(gen) {
+  if (!gen) return '—'
+  if (gen.startsWith('llm:')) return `LLM ${{ gemini: 'Gemini', groq: 'Groq', ollama: 'Ollama' }[gen.slice(4)] || gen.slice(4)}`
+  return gen.startsWith('regles') ? `règles${gen.slice(6)}` : gen
+}
 
 export function postText(p) {
   return `${p.hook}\n\n${p.caption}\n\n${p.hashtags.join(' ')}\n\n${p.cta} — Code : ${p.promo_code}`
@@ -33,18 +39,33 @@ export default function Plan() {
   const { id } = useParams()
   const { loading, data: plan, error } = useAsync(() => api.plan(id), [id])
   const [pdfLoading, setPdfLoading] = useState(false)
+  const [regen, setRegen] = useState(false)
+  const [lang, setLang] = useState(null)
   const toast = useToast()
+  const navigate = useNavigate()
   if (loading) return <Spinner />
   if (error) return <p className="error">{error.message}</p>
   const pdf = async () => {
     setPdfLoading(true)
     try { await api.downloadPdf(plan.id, `planning-${plan.week_start}.pdf`); toast('PDF téléchargé') } catch (e) { toast(e.message, 'error') } finally { setPdfLoading(false) }
   }
+  const regenerate = async () => {
+    setRegen(true)
+    try {
+      const np = await api.regeneratePlan(plan.analysis_id, lang || plan.language, plan.parent_plan_id)
+      toast('Nouveau planning généré (l\'ancien reste dans l\'historique)')
+      navigate(`/app/plans/${np.id}`)
+    } catch (e) { toast(e.message, 'error') } finally { setRegen(false) }
+  }
   return (
     <>
-      <PageHead title="Planning de la semaine" subtitle={`Semaine du ${new Date(plan.week_start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · 7 publications · générateur : ${plan.review?.generator || '—'}`}
+      <PageHead title="Planning de la semaine" subtitle={`Semaine du ${new Date(plan.week_start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · 7 publications · ${plan.language === 'ar' ? 'arabe' : 'français'} · méthode : ${methodLabel(plan.review?.generator)}`}
         back={{ to: `/app/analyses/${plan.analysis_id}`, label: 'Rapport' }}>
         {plan.is_demo && <DemoBadge />}
+        <select aria-label="Langue du nouveau planning" className="select-sm" value={lang || plan.language} onChange={(e) => setLang(e.target.value)}>
+          <option value="fr">Français</option><option value="ar">العربية</option>
+        </select>
+        <Button variant="ghost" onClick={regenerate} loading={regen}>Régénérer le planning</Button>
         <Button variant="secondary" onClick={pdf} loading={pdfLoading}>Exporter en PDF</Button>
         <Link className="btn btn-primary" to={`/app/plans/${plan.id}/resultats`}>Saisir les résultats</Link>
       </PageHead>

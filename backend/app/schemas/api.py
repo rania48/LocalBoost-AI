@@ -67,6 +67,13 @@ class PostResultIn(BaseModel):
 
 class RegenerateIn(BaseModel):
     language: Literal["fr", "ar"] = "fr"
+    parent_plan_id: str | None = None   # planning évalué dont on reprend les consignes du bilan
+
+
+class NicheDecisionIn(BaseModel):
+    decision: Literal["valider", "reviser"]
+    label: str | None = Field(default=None, min_length=3, max_length=200)
+    justification: str | None = Field(default=None, max_length=800)
 
 
 class InstagramCode(BaseModel):

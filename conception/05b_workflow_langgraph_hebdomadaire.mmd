@@ -4,13 +4,18 @@ config:
     curve: linear
 ---
 graph TD;
-	__start__(<p>__start__</p>)
+	__start__([<p>__start__</p>]):::first
+	results_collector(results_collector)
 	performance_checker(performance_checker)
 	content_creator(content_creator)
 	validate(validate)
-	__end__(<p>__end__</p>)
-	__start__ --> performance_checker;
-	performance_checker --> __end__;
+	__end__([<p>__end__</p>]):::last
+	__start__ --> results_collector;
+	content_creator --> validate;
+	performance_checker -.-> __end__;
+	performance_checker -.-> content_creator;
+	results_collector --> performance_checker;
+	validate --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

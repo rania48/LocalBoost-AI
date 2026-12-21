@@ -7,7 +7,7 @@ sequenceDiagram
     participant G as LangGraph
     participant AG as 6 agents de collecte
     participant X as Connecteurs (OSM, Tavily, AlAdhan, Instagram)
-    participant LLM as LLM (Gemini→Groq→Ollama)
+    participant LLM as LLM (ordre configurable, sinon règles)
     C->>FE: « Lancer l'analyse »
     FE->>API: POST /api/businesses/{id}/analyses (JWT)
     API->>DB: contrôle de propriété + limite 3/jour
@@ -26,6 +26,6 @@ sequenceDiagram
     G->>DB: zone, concurrents, niches, planning, erreurs, horaires
     loop toutes les secondes
         FE->>API: GET /api/analyses/{id}
-        API-->>FE: progression par agent
+        API-->>FE: statut, durée réelle, méthode et résumé de chaque agent
     end
     FE-->>C: rapport, carte, niches, planning

@@ -14,9 +14,15 @@ flowchart LR
       UC9((Saisir les codes<br/>promo utilisés))
       UC10((Obtenir le bilan et<br/>le planning suivant))
       UC11((Supprimer son compte))
-      UC12((Consulter le journal<br/>d'audit))
+      UC12((Vérifier l'intégrité du<br/>journal d'audit))
+      UC13((Consulter les comptes<br/>anonymisés))
+      UC14((Suspendre / réactiver<br/>un compte))
+      UC15((Consulter les alertes<br/>de sécurité))
+      UC16((Valider ou réviser<br/>la niche après bilan))
+      UC17((Régénérer le planning<br/>FR / AR))
     end
-    C --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11
-    A --- UC12
+    C --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC16 & UC17
+    A --- UC2 & UC12 & UC13 & UC14 & UC15
     UC5 -.include.-> S
     UC4 -.include.-> S
+    UC10 -.include.-> S

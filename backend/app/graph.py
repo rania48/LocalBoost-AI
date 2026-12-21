@@ -309,7 +309,8 @@ def build_weekly_graph():
     g.add_node("validate", validate_node)
     g.add_edge(START, "results_collector")
     g.add_edge("results_collector", "performance_checker")
-    g.add_conditional_edges("performance_checker", lambda s: "content_creator" if s.get("review") else END)
+    g.add_conditional_edges("performance_checker", lambda s: "content_creator" if s.get("review") else END,
+                            {"content_creator": "content_creator", END: END})
     g.add_edge("content_creator", "validate")
     g.add_edge("validate", END)
     return g.compile()

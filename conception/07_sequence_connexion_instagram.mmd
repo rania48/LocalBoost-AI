@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor C as Commerçant (titulaire du compte)
+    participant FE as React
+    participant API as FastAPI
+    participant DB as SQLite
+    participant IG as Instagram (OAuth officiel)
+    C->>FE: « Connecter Instagram » sur la fiche du commerce
+    FE->>API: GET /api/businesses/{id}/instagram/connect (JWT)
+    API->>DB: contrôle de propriété du commerce
+    API-->>FE: authorize_url + state (JWT signé, 10 min : sub, bid, nonce)
+    FE->>IG: redirection vers instagram.com/oauth/authorize (scopes lecture seule)
+    C->>IG: se connecte LUI-MÊME et accepte les permissions
+    Note over C,IG: LocalBoost ne voit ni ne stocke jamais le mot de passe Instagram
+    IG-->>FE: redirection /instagram/callback?code=…&state=…
+    FE->>API: POST /api/instagram/callback {code, state} (JWT)
+    API->>API: vérifie state (signature, expiration, même utilisateur) — protection CSRF
+    API->>IG: POST api.instagram.com/oauth/access_token (code → jeton court)
+    IG-->>API: jeton court + user_id
+    API->>IG: GET graph.instagram.com/access_token (jeton long, 60 jours)
+    IG-->>API: jeton long
+    API->>DB: révoque l'ancienne connexion, enregistre jeton et identifiant chiffrés (AES-256-GCM)
+    API->>DB: journal d'audit « instagram.connected »
+    API-->>FE: {connected: true}
+    Note over FE,API: le jeton n'est jamais renvoyé au frontend
+    opt Révocation
+        C->>FE: « Révoquer » (fiche ou Paramètres)
+        FE->>API: DELETE /api/businesses/{id}/instagram
+        API->>DB: jetons supprimés, revoked_at renseigné, audit « instagram.revoked »
+    end

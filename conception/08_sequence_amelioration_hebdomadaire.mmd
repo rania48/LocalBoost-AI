@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor C as Commerçant
+    participant FE as React
+    participant API as FastAPI
+    participant DB as SQLite
+    participant G as LangGraph (flux hebdomadaire)
+    participant RC as Collecte des résultats
+    participant PC as Performance Checker
+    participant CC as Content Creator
+    participant IG as Instagram (lecture seule)
+    participant LLM as LLM (ordre configurable) ou règles
+    C->>FE: saisit pour chaque publication les clients venus avec le code (+ vues, likes…)
+    FE->>API: PUT /api/posts/{id}/result
+    API->>DB: PostResult (source = manual)
+    C->>FE: « Générer le bilan »
+    FE->>API: POST /api/plans/{id}/review
+    API->>G: run_weekly(publications + résultats, niches, accès Instagram)
+    G->>RC: collecte des résultats
+    opt Instagram connecté
+        RC->>IG: statistiques récentes du compte
+        IG-->>RC: vues, interactions (ou erreur explicite)
+    end
+    RC-->>G: synthèse (publications renseignées, codes utilisés, sources)
+    G->>PC: score = clients × 10 + taux d'engagement (taux absent si vues inconnues ou nulles)
+    PC->>LLM: recommandations et consignes (JSON validé) — sinon règles
+    PC-->>G: bilan
+    G->>CC: planning de la semaine suivante avec les consignes du bilan
+    CC->>LLM: 7 publications (JSON validé) — sinon règles
+    G->>G: validation (7 jours, Instagram + TikTok, codes uniques)
+    G-->>API: bilan, nouveau planning, horaires et méthode de chaque étape
+    API->>DB: bilan dans l'ancien planning, nouveau planning lié (parent_plan_id)
+    API-->>FE: bilan + identifiant du planning ajusté
+    C->>FE: valide ou révise la niche principale
+    FE->>API: POST /api/plans/{id}/niche-decision
+    API->>DB: décision conservée dans l'historique du planning
+    C->>FE: « Générer le planning suivant »
+    FE->>API: POST /api/analyses/{id}/plans {parent_plan_id}
+    API->>CC: nouveau planning (consignes du bilan + niche révisée)

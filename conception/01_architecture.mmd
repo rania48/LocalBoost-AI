@@ -5,15 +5,15 @@ flowchart TB
     end
     FE -->|API REST JSON<br/>JWT Bearer + cookie HttpOnly| BE
     subgraph BE[Backend FastAPI]
-      API[Routes /api<br/>Pydantic · contrôle de propriété] --> SEC[Sécurité<br/>Argon2id · JWT · AES-256-GCM<br/>limitation de débit · audit]
+      API[Routes /api · /api/admin<br/>Pydantic · contrôle de propriété] --> SEC[Sécurité<br/>Argon2id · JWT · AES-256-GCM<br/>limitation de débit · audit]
       API --> SVC[Service d'analyse<br/>tâche de fond]
     end
     SVC --> G
     subgraph G[Orchestrateur LangGraph]
       GEO[geocode] --> C1[Geo-Zone] & C2[Competitor] & C3[Reputation] & C4[Calendar] & C5[Trend] & C6[Performance Analyst]
       C1 & C2 & C3 & C4 & C5 & C6 --> AD[Audience Discovery] --> CC[Content Creator] --> V[validate]
-      PC[Performance Checker] -.flux hebdomadaire.-> CC
+      RC[Collecte des résultats] -.flux hebdomadaire.-> PC[Performance Checker] -.-> CC
     end
     G --> GW[Passerelle des connecteurs<br/>mode réel / démo]
-    GW --> N[Nominatim] & O[Overpass] & T[Tavily] & AL[AlAdhan] & IG[API Instagram] & L[LLM Gemini → Groq → Ollama] & DM[Connecteur démo]
+    GW --> N[Nominatim] & O[Overpass] & T[Tavily] & AL[AlAdhan] & IG[API Instagram] & L[LLM : ordre configurable<br/>Ollama local · Gemini · Groq → règles] & DM[Connecteur démo]
     BE --> DB[(SQLite<br/>SQLAlchemy)]

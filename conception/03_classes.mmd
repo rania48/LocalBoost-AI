@@ -1,13 +1,13 @@
 classDiagram
     direction TB
-    class User { +id: str  +email_enc: AES-GCM  +email_hash: HMAC  +password_hash: Argon2id  +role  +status  +failed_login_count  +locked_until }
+    class User { +id: str  +email_enc: AES-GCM  +email_hash: HMAC  +password_hash: Argon2id  +role: creator|admin  +status: PENDING_EMAIL|ACTIVE|SUSPENDED  +failed_login_count  +locked_until  +last_login_at }
     class EmailToken { +kind: confirm|reset  +token_hash  +expires_at  +used_at }
     class RefreshSession { +family_id  +token_hash  +expires_at  +revoked_at  +replaced_by }
     class Business { +name  +address  +city  +lat  +lon  +service_type  +avg_price  +highlights }
     class SocialAccount { +platform  +account_ref_enc  +access_token_enc  +scopes  +revoked_at  +is_demo }
     class Analysis { +status  +mode  +duration_s  +zone_json  +competitors_json  +reputation_json  +calendar_json  +trends_json  +performance_json  +errors_json  +timings_json }
     class Niche { +rank: 1|2  +label  +score 0-100  +justification  +edited_by_user }
-    class ContentPlan { +week_start  +language  +review_json  +parent_plan_id  +is_demo }
+    class ContentPlan { +week_start  +language  +review_json (bilan, collecte, décision de niche, horaires)  +parent_plan_id  +is_demo }
     class PlannedPost { +day  +time  +platform  +format  +hook  +caption  +hashtags  +promo_code UNIQUE }
     class PostResult { +promo_uses  +views  +likes  +comments  +shares  +source }
     class CacheEntry { +key  +source  +payload_json  +expires_at }
@@ -24,4 +24,8 @@ classDiagram
     PlannedPost "1" --> "0..1" PostResult
     class Agent { <<module>> +run(entrée Pydantic) sortie Pydantic }
     class Gateway { <<module>> +geocode() +places_around() +competitors_around() +web_search() +hijri_days() +instagram_stats() }
+    class LLMConnector { <<module>> +complete_json(system, données) +provider_chain() ordre LLM_PROVIDER_ORDER }
+    class Orchestrator { <<LangGraph>> +analysis_graph +weekly_graph +node(nom) statut, durée, méthode, résumé }
+    Orchestrator ..> Agent : appelle
     Agent ..> Gateway : uniquement via les connecteurs
+    Agent ..> LLMConnector : Gemini / Groq / Ollama, sinon règles

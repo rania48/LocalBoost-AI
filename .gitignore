@@ -27,3 +27,9 @@ test-results/
 Thumbs.db
 *.log
 LocalBoost_AI_PFA.zip
+
+# Fichiers temporaires SQLite et journaux
+*.db-shm
+*.db-wal
+*.db-journal
+logs/

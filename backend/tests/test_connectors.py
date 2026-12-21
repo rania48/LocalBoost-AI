@@ -181,3 +181,38 @@ async def test_cache_expiry(settings):
     assert base.cache_get("t:1") is None
     base.cache_set("t:2", "test", {"v": 2}, ttl_days=1)
     assert base.cache_get("t:2") == {"v": 2}
+
+
+def test_llm_provider_order_is_configurable(settings, monkeypatch):
+    monkeypatch.setattr(settings, "llm_order", "ollama, gemini")
+    assert settings.llm_providers == ["ollama", "gemini", "groq"]
+    monkeypatch.setattr(settings, "llm_order", "inconnu")
+    assert settings.llm_providers == ["gemini", "groq", "ollama"]
+
+
+@respx.mock
+async def test_ollama_as_primary_provider(settings, monkeypatch):
+    monkeypatch.setattr(settings, "llm_order", "ollama,gemini,groq")
+    monkeypatch.setattr(settings, "ollama_model", "llama3:latest")
+    monkeypatch.setattr(settings, "gemini_api_key", "g")
+    gem = respx.post(url__regex=r"https://generativelanguage\.googleapis\.com/.*").mock(return_value=httpx.Response(200, json={}))
+    route = respx.post(f"{settings.ollama_url.rstrip('/')}/api/chat").mock(return_value=httpx.Response(200, json={
+        "message": {"content": '{"niche": "étudiants"}'}}))
+    res = await llm.complete_json("système", "utilisateur")
+    assert res.provider == "ollama" and res.data == {"niche": "étudiants"}
+    body = route.calls[0].request.content.decode()
+    assert '"format":"json"' in body.replace(" ", "") and '"num_ctx"' in body
+    assert not gem.called  # Gemini n'est appelé qu'en secours
+
+
+@respx.mock
+async def test_ollama_down_falls_back_to_gemini(settings, monkeypatch):
+    monkeypatch.setattr(settings, "llm_order", "ollama,gemini,groq")
+    monkeypatch.setattr(settings, "ollama_model", "llama3:latest")
+    monkeypatch.setattr(settings, "gemini_api_key", "g")
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    respx.post(f"{settings.ollama_url.rstrip('/')}/api/chat").mock(side_effect=httpx.ConnectError("refusé"))
+    respx.post(url__regex=r"https://generativelanguage\.googleapis\.com/.*").mock(return_value=httpx.Response(200, json={
+        "candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]}))
+    res = await llm.complete_json("s", "u")
+    assert res.provider == "gemini"

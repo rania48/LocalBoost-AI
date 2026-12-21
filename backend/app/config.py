@@ -31,11 +31,15 @@ class Settings:
     database_url: str = field(default_factory=lambda: _env("DATABASE_URL", f"sqlite:///{ROOT_DIR / 'backend' / 'localboost.db'}"))
 
     gemini_api_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
-    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-2.5-flash"))
+    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-3.6-flash"))
     groq_api_key: str = field(default_factory=lambda: _env("GROQ_API_KEY"))
-    groq_model: str = field(default_factory=lambda: _env("GROQ_MODEL", "llama-3.3-70b-versatile"))
+    groq_model: str = field(default_factory=lambda: _env("GROQ_MODEL", "openai/gpt-oss-120b"))
     ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434"))
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL"))
+    ollama_timeout_s: float = field(default_factory=lambda: float(_env("OLLAMA_TIMEOUT", "600") or 600))
+    ollama_num_ctx: int = field(default_factory=lambda: int(_env("OLLAMA_NUM_CTX", "8192") or 8192))
+    # Ordre de bascule des fournisseurs LLM (le premier est le fournisseur principal)
+    llm_order: str = field(default_factory=lambda: _env("LLM_PROVIDER_ORDER", "gemini,groq,ollama"))
 
     tavily_api_key: str = field(default_factory=lambda: _env("TAVILY_API_KEY"))
     osm_user_agent: str = field(default_factory=lambda: _env("OSM_USER_AGENT", "LocalBoostAI-PFA/1.0"))
@@ -66,6 +70,12 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def llm_providers(self) -> list[str]:
+        known = ["gemini", "groq", "ollama"]
+        order = [x.strip().lower() for x in self.llm_order.split(",") if x.strip().lower() in known]
+        return list(dict.fromkeys(order)) + [k for k in known if k not in order]
 
     @property
     def is_demo(self) -> bool:

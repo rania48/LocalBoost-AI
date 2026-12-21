@@ -230,6 +230,7 @@ class PostScore(BaseModel):
 class ReviewOut(BaseModel):
     has_data: bool
     total_promo_uses: int
+    avg_engagement_rate: float | None = None
     scores: list[PostScore]
     best_posts: list[str]
     weak_posts: list[str]

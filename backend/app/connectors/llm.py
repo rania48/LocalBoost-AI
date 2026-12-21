@@ -1,4 +1,6 @@
-"""Connecteur LLM avec bascule Gemini -> Groq -> Ollama, réponses JSON uniquement.
+"""Connecteur LLM avec bascule entre Gemini, Groq et Ollama, réponses JSON uniquement.
+
+L'ordre est réglable (LLM_PROVIDER_ORDER, par défaut gemini,groq,ollama) : le premier est le fournisseur principal.
 
 Les contenus externes (pages web, avis, saisies) sont passés comme DONNÉES délimitées, jamais comme instructions.
 """
@@ -72,24 +74,30 @@ async def _ollama(system: str, user: str) -> str:
     s = get_settings()
     if not s.ollama_model:
         raise NotConfiguredError("Ollama", "OLLAMA_MODEL absent")
-    data = await request_json("Ollama", "POST", f"{s.ollama_url}/api/chat", retries=0, timeout=150, json={
-        "model": s.ollama_model, "stream": False, "format": "json",
+    data = await request_json("Ollama", "POST", f"{s.ollama_url.rstrip('/')}/api/chat", retries=0, timeout=s.ollama_timeout_s, json={
+        "model": s.ollama_model, "stream": False, "format": "json", "keep_alive": "15m",
+        "options": {"temperature": 0.6, "num_ctx": s.ollama_num_ctx},
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
     return data["message"]["content"]
 
 
-PROVIDERS = [("gemini", _gemini), ("groq", _groq), ("ollama", _ollama)]
+PROVIDER_FUNCS = {"gemini": _gemini, "groq": _groq, "ollama": _ollama}
+
+
+def provider_chain() -> list[tuple[str, object]]:
+    return [(n, PROVIDER_FUNCS[n]) for n in get_settings().llm_providers]
 
 
 def configured_providers() -> list[str]:
     s = get_settings()
-    return [n for n, ok in (("gemini", s.gemini_api_key), ("groq", s.groq_api_key), ("ollama", s.ollama_model)) if ok]
+    ok = {"gemini": s.gemini_api_key, "groq": s.groq_api_key, "ollama": s.ollama_model}
+    return [n for n in s.llm_providers if ok[n]]
 
 
 async def complete_json(system: str, user: str) -> LLMResult:
     """Essaie chaque fournisseur configuré dans l'ordre. Lève ExternalServiceError si tous échouent."""
     errors = []
-    for name, fn in PROVIDERS:
+    for name, fn in provider_chain():
         try:
             text = await fn(f"{system}\n\n{GUARD}", user)
             return LLMResult(parse_json(text), name)

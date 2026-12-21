@@ -45,9 +45,10 @@ def create_app() -> FastAPI:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
-    from app.api import auth, routes
+    from app.api import admin, auth, routes
     app.include_router(auth.router)
     app.include_router(routes.router)
+    app.include_router(admin.router)
 
     # Swagger servi en local (fonctionne sans accès à un CDN)
     app.mount("/static/swagger", StaticFiles(directory=Path(__file__).parent / "assets" / "swagger"), name="swagger")

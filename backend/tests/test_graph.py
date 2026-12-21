@@ -64,7 +64,12 @@ async def test_one_agent_failure_does_not_block_others(monkeypatch):
     assert state["errors"] == [{"agent": "Competitor", "message": "Overpass indisponible"}]
     assert state["competitors"] is None and state["zone"] and state["calendar"]
     assert len(state["plan"]["posts"]) == 7  # le planning est quand même produit
-    assert ("competitor", "failed", "Overpass indisponible") in events
+    assert any(e[:3] == ("competitor", "failed", "Overpass indisponible") for e in events)
+    done = {e[0]: e[3] for e in events if e[1] == "done"}
+    # Chaque agent terminé publie sa durée réelle, sa méthode et un résumé
+    assert done["calendar"]["method"] == "calcul déterministe" and done["calendar"]["duration_s"] >= 0
+    assert done["content_creator"]["method"].startswith("règles") and "7 publications" in done["content_creator"]["summary"]
+    assert done["audience_discovery"]["summary"].startswith("Niche principale")
 
 
 async def test_unexpected_exception_is_reported(monkeypatch):
@@ -111,3 +116,27 @@ async def test_weekly_without_results_stops_cleanly():
     posts = [{"id": "p1", "day": "Lundi", "platform": "instagram", "format": "Reel", "result": None}]
     weekly = await graph.run_weekly(BIZ, posts, [{"label": "x", "rank": 1, "score": 50, "justification": "xxxxxxxxxxx"}], {})
     assert weekly.get("plan") is None and weekly["errors"][0]["agent"] == "Performance Checker"
+
+
+async def test_weekly_flow_collects_results_then_checks():
+    posts = [{"id": f"p{i}", "day": d, "platform": "instagram" if i % 2 else "tiktok", "format": "Reel", "result": r}
+             for i, (d, r) in enumerate(zip(["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+                                            [{"promo_uses": 3, "views": 500, "likes": 20, "comments": 5, "shares": 0, "source": "manual"},
+                                             {"promo_uses": 0, "views": 0, "likes": 0, "comments": 0, "shares": 0, "source": "manual"},
+                                             {"promo_uses": 1, "views": None, "likes": None, "comments": None, "shares": None, "source": "manual"},
+                                             None, None, None, None]))]
+    niches = [{"rank": 1, "label": "Étudiants", "score": 80, "justification": "Faculté à 300 m du commerce."},
+              {"rank": 2, "label": "Familles", "score": 60, "justification": "Écoles primaires dans le quartier."}]
+    events = []
+    state = await graph.run_weekly(BIZ, posts, niches, {}, on_progress=lambda *e: events.append(e))
+    order = [e[0] for e in events if e[1] == "running"]
+    assert order == ["results_collector", "performance_checker", "content_creator", "validate"]
+    col = state["review"]["collect"]
+    assert col["posts_with_results"] == 3 and col["promo_uses"] == 4 and col["instagram"] is None
+    rev = state["review"]
+    # vues = 0 (division par zéro) et statistiques manquantes : taux non calculé, jamais inventé
+    rates = {s["day"]: s["engagement_rate"] for s in rev["scores"]}
+    assert rates["Mardi"] is None and rates["Mercredi"] is None and rates["Lundi"] == 5.0
+    assert rev["avg_engagement_rate"] == 5.0
+    assert {s["day"]: s["score"] for s in rev["scores"]}["Lundi"] == 35.0  # 3 × 10 + 5 %
+    assert len(state["plan"]["posts"]) == 7

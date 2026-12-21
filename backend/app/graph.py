@@ -2,7 +2,7 @@
 
 Flux principal :  START -> geocode -> {geo_zone, competitor, reputation, calendar, trend, performance} (en parallèle)
                   -> audience_discovery -> content_creator -> validate -> END
-Flux hebdomadaire : START -> performance_checker -> content_creator -> validate -> END
+Flux hebdomadaire : START -> results_collector -> performance_checker -> content_creator -> validate -> END
 
 Chaque nœud enregistre son statut et ses horaires (preuve du parallélisme). L'erreur d'un agent est ajoutée à
 `errors` et n'interrompt pas les autres branches.
@@ -25,7 +25,7 @@ from app.connectors import gateway
 from app.connectors.base import ExternalServiceError
 from app.schemas.agents import BusinessIn, NicheItem
 
-ProgressFn = Callable[[str, str, str], None]  # (agent, statut, message)
+ProgressFn = Callable[..., None]  # (agent, statut, message, infos facultatives)
 
 
 def _merge(a: dict, b: dict) -> dict:
@@ -50,6 +50,8 @@ class AnalysisState(TypedDict, total=False):
     niche_label: str
     collected: dict
     review: dict | None
+    weekly_collect: dict | None
+    collect_summary: str
     instructions: list[str]
     # Réducteurs : les branches parallèles fusionnent leurs écritures
     errors: Annotated[list[dict], operator.add]
@@ -60,9 +62,77 @@ AGENT_LABELS = {
     "geocode": "Géolocalisation", "geo_zone": "Geo-Zone", "competitor": "Competitor", "reputation": "Reputation",
     "calendar": "Calendar", "trend": "Trend", "performance": "Performance Analyst",
     "audience_discovery": "Audience Discovery", "content_creator": "Content Creator",
-    "performance_checker": "Performance Checker", "validate": "Validation",
+    "performance_checker": "Performance Checker", "validate": "Validation", "results_collector": "Collecte des résultats",
 }
 COLLECTORS = ["geo_zone", "competitor", "reputation", "calendar", "trend", "performance"]
+ANALYSIS_NODES = ["geocode", *COLLECTORS, "audience_discovery", "content_creator", "validate"]
+WEEKLY_NODES = ["results_collector", "performance_checker", "content_creator", "validate"]
+
+
+FIXED_METHOD = {"geocode": "calcul (géocodage)", "geo_zone": "calcul déterministe", "competitor": "calcul déterministe",
+                "calendar": "calcul déterministe", "performance": "calcul pandas", "validate": "contrôle de règles"}
+
+
+def method_of(name: str, result: Any) -> str:
+    """Méthode réellement utilisée par l'agent : fournisseur LLM, règles ou calcul."""
+    gen = None
+    if isinstance(result, dict):
+        gen = result.get("generator") or (result.get("review") or {}).get("generator")
+    elif isinstance(result, list) and result and isinstance(result[0], dict):
+        gen = result[0].get("generator")
+    if gen:
+        if gen.startswith("llm:"):
+            return {"gemini": "LLM Gemini", "groq": "LLM Groq", "ollama": "LLM Ollama"}.get(gen[4:], gen)
+        return "règles" + gen[len("regles"):] if gen.startswith("regles") else gen
+    return FIXED_METHOD.get(name, "règles")
+
+
+def _demo_flag(result: Any) -> bool | None:
+    prov = result.get("provenance") if isinstance(result, dict) else None
+    return prov.get("demo") if isinstance(prov, dict) else None
+
+
+def summary_of(name: str, result: Any) -> str:
+    """Résumé court du résultat, affiché sur la carte de l'agent."""
+    r = result if isinstance(result, dict) else {}
+    try:
+        if name == "geocode":
+            b = r.get("business")
+            return f"Position : {b['lat']:.4f}, {b['lon']:.4f}" if b else "Position déjà connue"
+        if name == "geo_zone":
+            top = ", ".join(p["label"] for p in r.get("profiles", [])[:2])
+            return f"{len(r.get('places', []))} lieux à moins de {r.get('radius_m', 1000)} m" + (f" ; profils : {top}" if top else "")
+        if name == "competitor":
+            if not r.get("supported", True):
+                return "Type de service non couvert par OpenStreetMap"
+            near = f", le plus proche à {r['nearest_m']} m" if r.get("nearest_m") is not None else ""
+            return f"{r.get('count', 0)} concurrents{near}"
+        if name == "reputation":
+            return (f"{len(r.get('strengths', []))} points forts, {len(r.get('weaknesses', []))} points faibles, "
+                    f"{len(r.get('sources', []))} sources") if r.get("found") else "Aucune mention publique trouvée"
+        if name == "calendar":
+            return f"{len(r.get('occasions', []))} occasions entre le {r.get('start')} et le {r.get('end')}"
+        if name == "trend":
+            return f"{len(r.get('trends', []))} tendances, {len(r.get('sources', []))} sources" if r.get("found") else "Aucune tendance trouvée"
+        if name == "performance":
+            if not r.get("connected"):
+                return r.get("message") or "Instagram non connecté"
+            rate = r.get("avg_engagement_rate")
+            return f"{r.get('posts_analyzed', 0)} publications analysées" + (f", engagement moyen {rate:.1f} %" if rate is not None else "")
+        if name == "audience_discovery":
+            return f"Niche principale : {result[0]['label']} ({result[0]['score']}/100)" if isinstance(result, list) and result else ""
+        if name == "content_creator":
+            return f"{len(r.get('posts', []))} publications, langue {r.get('language', 'fr').upper()}"
+        if name == "performance_checker":
+            rv = r.get("review") or {}
+            return f"{rv.get('total_promo_uses', 0)} codes utilisés ; niche {'confirmée' if rv.get('niche_confirmed') else 'à revoir'}"
+        if name == "results_collector":
+            return r.get("collect_summary", "")
+        if name == "validate":
+            return "Planning conforme : 7 jours, codes uniques"
+    except (KeyError, TypeError, IndexError):
+        return ""
+    return ""
 
 
 def _progress(config: dict) -> ProgressFn:
@@ -74,8 +144,8 @@ def node(name: str, output_key: str | None):
     def decorator(fn):
         async def wrapped(state: AnalysisState, config: RunnableConfig) -> dict:
             report = _progress(config)
-            report(name, "running", "")
             t0 = time.time()
+            report(name, "running", "", {"start": t0})
             try:
                 result = await fn(state)
                 status, err = "done", None
@@ -86,8 +156,11 @@ def node(name: str, output_key: str | None):
                 result, status = None, "failed"
                 err = {"agent": AGENT_LABELS[name], "message": f"erreur interne ({exc.__class__.__name__})"}
             t1 = time.time()
-            report(name, status, err["message"] if err else "")
-            update: dict[str, Any] = {"timings": {name: {"start": round(t0, 3), "end": round(t1, 3), "status": status}}}
+            info = {"start": round(t0, 3), "end": round(t1, 3), "status": status, "duration_s": round(t1 - t0, 3),
+                    "method": method_of(name, result) if status == "done" else None,
+                    "summary": summary_of(name, result) if status == "done" else None, "demo": _demo_flag(result)}
+            report(name, status, err["message"] if err else "", info)
+            update: dict[str, Any] = {"timings": {name: info}}
             if err:
                 update["errors"] = [err]
             if output_key is not None:
@@ -178,10 +251,36 @@ async def validate_node(state):
     return {}
 
 
+@node("results_collector", None)
+async def results_collector_node(state):
+    """Collecte des résultats de la semaine : saisies du commerçant (codes promo, vues…) et, si Instagram est connecté,
+    statistiques réelles du compte (lecture seule). Aucune valeur n'est inventée : une statistique absente reste absente."""
+    posts = state.get("review_posts") or []
+    entered = [p for p in posts if p.get("result")]
+    with_views = [p for p in entered if (p["result"] or {}).get("views")]
+    collect = {"posts": len(posts), "posts_with_results": len(entered), "posts_with_views": len(with_views),
+               "promo_uses": sum(int((p["result"] or {}).get("promo_uses") or 0) for p in entered),
+               "sources": sorted({(p["result"] or {}).get("source", "manual") for p in entered}), "instagram": None}
+    ig = state.get("instagram")
+    if ig is not None:
+        b = state["business"]
+        try:
+            perf = (await performance_analyst.run(ig, b.get("id") or b["name"])).model_dump()
+            collect["instagram"] = {k: perf.get(k) for k in ("connected", "posts_analyzed", "avg_engagement_rate", "best_format",
+                                                              "best_hour", "followers", "provenance", "message")}
+        except (AgentError, ExternalServiceError) as exc:  # Instagram indisponible : on continue avec les saisies
+            collect["instagram"] = {"connected": False, "message": getattr(exc, "message", str(exc))}
+    ig_txt = ("statistiques Instagram récupérées" if (collect["instagram"] or {}).get("connected")
+              else "Instagram non connecté" if collect["instagram"] is None else "Instagram indisponible")
+    collect["collect_summary"] = f"{len(entered)}/{len(posts)} publications avec résultats, {collect['promo_uses']} codes utilisés ; {ig_txt}"
+    return {"weekly_collect": collect, "collect_summary": collect["collect_summary"]}
+
+
 @node("performance_checker", None)
 async def checker_node(state):
     review = await performance_checker.run(state["review_posts"], state.get("niche_label", ""))
-    return {"review": review.model_dump(), "instructions": review.instructions_for_next}
+    data = review.model_dump() | {"collect": state.get("weekly_collect")}
+    return {"review": data, "instructions": review.instructions_for_next}
 
 
 def build_analysis_graph():
@@ -204,10 +303,12 @@ def build_analysis_graph():
 
 def build_weekly_graph():
     g = StateGraph(AnalysisState)
+    g.add_node("results_collector", results_collector_node)
     g.add_node("performance_checker", checker_node)
     g.add_node("content_creator", content_node)
     g.add_node("validate", validate_node)
-    g.add_edge(START, "performance_checker")
+    g.add_edge(START, "results_collector")
+    g.add_edge("results_collector", "performance_checker")
     g.add_conditional_edges("performance_checker", lambda s: "content_creator" if s.get("review") else END)
     g.add_edge("content_creator", "validate")
     g.add_edge("validate", END)
@@ -226,8 +327,9 @@ async def run_analysis(business: dict, instagram: InstagramAccess | None, langua
 
 
 async def run_weekly(business: dict, review_posts: list[dict], niches: list[dict], collected: dict, language: str = "fr",
-                     on_progress: ProgressFn | None = None) -> AnalysisState:
+                     on_progress: ProgressFn | None = None, instagram: InstagramAccess | None = None) -> AnalysisState:
     state: AnalysisState = {"business": business, "review_posts": review_posts, "niches": niches, "collected": collected,
+                            "instagram": instagram,
                             "niche_label": niches[0]["label"] if niches else "", "language": language, "errors": [], "timings": {}}
     return await weekly_graph.ainvoke(state, config={"configurable": {"on_progress": on_progress}})
 

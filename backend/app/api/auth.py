@@ -121,6 +121,10 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         audit(db, user.id, "login.failed", details={"ip": client_key(request)})
         db.commit()
         raise BAD_CREDENTIALS
+    if user.status == "SUSPENDED":
+        audit(db, user.id, "login.refused_suspended", details={"ip": client_key(request)})
+        db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Contactez l'administrateur.")
     if user.status != "ACTIVE":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirmez d'abord votre adresse e-mail.")
     user.failed_login_count, user.locked_until, user.last_login_at = 0, None, now

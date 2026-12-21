@@ -32,6 +32,8 @@ def public_config() -> dict:
     s = get_settings()
     return {"mode": s.mode, "demo_label": "Données de démonstration" if s.is_demo else None,
             "instagram_configured": instagram.is_configured(), "llm_providers": llm.configured_providers(),
+            "llm_primary": (llm.configured_providers() or [None])[0],
+            "llm_models": {"gemini": s.gemini_model, "groq": s.groq_model, "ollama": s.ollama_model or None},
             "tavily_configured": bool(s.tavily_api_key), "analyses_per_day": s.analyses_per_business_per_day}
 
 
@@ -185,7 +187,7 @@ async def start_analysis(business_id: str, body: AnalysisCreate, tasks: Backgrou
     if svc.analyses_today(db, b.id) >= limit:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, f"Limite de {limit} analyses par commerce et par jour atteinte.")
     a = Analysis(business_id=b.id, mode=get_settings().mode, status="pending",
-                 progress_json={n: {"status": "pending", "message": ""} for n in graph.AGENT_LABELS if n != "performance_checker"})
+                 progress_json={n: {"status": "pending", "message": ""} for n in graph.ANALYSIS_NODES})
     db.add(a)
     audit(db, user.id, "analysis.started", target=b.id)
     db.commit()
@@ -276,17 +278,20 @@ async def review_plan(plan_id: str, user: User = Depends(current_user), db: Sess
     a = db.get(Analysis, cp.analysis_id)
     b = db.get(Business, a.business_id)
     niches = [{"rank": n.rank, "label": n.label, "score": n.score, "justification": n.justification} for n in a.niches]
-    state = await graph.run_weekly(svc.business_dict(b), [svc.post_dict(p) for p in cp.posts], niches, svc.collected_from(a), cp.language)
+    state = await graph.run_weekly(svc.business_dict(b), [svc.post_dict(p) for p in cp.posts], niches, svc.collected_from(a), cp.language,
+                                   instagram=svc.instagram_access(db, b.id))
     if not state.get("review"):
         msg = state["errors"][0]["message"] if state.get("errors") else "bilan impossible"
         raise HTTPException(status.HTTP_409_CONFLICT, msg)
-    cp.review_json = {**(cp.review_json or {}), "review": state["review"], "errors": state.get("errors", [])}
+    cp.review_json = {**(cp.review_json or {}), "review": state["review"], "errors": state.get("errors", []),
+                      "timings": state.get("timings", {})}
     new_plan = None
     if state.get("plan"):
         new_plan = svc.save_plan(db, a.id, state["plan"], cp.niche_id, cp.id, b.name)
     audit(db, user.id, "plan.reviewed", target=cp.id)
     db.commit()
-    return {"review": state["review"], "errors": state.get("errors", []), "next_plan_id": new_plan.id if new_plan else None}
+    return {"review": state["review"], "errors": state.get("errors", []), "timings": state.get("timings", {}),
+            "next_plan_id": new_plan.id if new_plan else None}
 
 
 @router.get("/businesses/{business_id}/results", tags=["Résultats"])

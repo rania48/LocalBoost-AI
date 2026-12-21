@@ -73,7 +73,9 @@ async def run(posts: list[dict], niche_label: str) -> ReviewOut:
         summary, recos, instr, confirmed, generator = out.summary, out.recommendations[:6], out.instructions_for_next[:6], out.niche_confirmed, f"llm:{provider}"
     except (LLMUnavailable, AgentError):
         pass
-    return ReviewOut(has_data=True, total_promo_uses=sum(s.promo_uses for s in scores), scores=scores,
+    rates = [s.engagement_rate for s in scores if s.engagement_rate is not None]
+    avg_rate = round(sum(rates) / len(rates), 2) if rates else None  # statistiques manquantes : pas de moyenne inventée
+    return ReviewOut(has_data=True, total_promo_uses=sum(s.promo_uses for s in scores), avg_engagement_rate=avg_rate, scores=scores,
                      best_posts=[s.post_id for s in scores[:2] if s.score > 0],
                      weak_posts=[s.post_id for s in scores if s.promo_uses == 0 and (s.engagement_rate or 0) < 2],
                      niche_confirmed=confirmed, summary=summary, recommendations=recos, instructions_for_next=instr, generator=generator)

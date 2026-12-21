@@ -68,6 +68,7 @@ def test_cv04_full_analysis_with_three_fields(client, auth):
     assert len(a["niches"]) == 2 and all(0 <= n["score"] <= 100 for n in a["niches"])
     assert a["performance"]["connected"] is False
     assert all(v["status"] == "done" for k, v in a["progress"].items())
+    assert all(v.get("method") and v.get("duration_s") is not None for v in a["progress"].values())
     plan = client.get(f"/api/plans/{a['plans'][0]['id']}", headers=auth).json()
     assert len(plan["posts"]) == 7 and len({p["promo_code"] for p in plan["posts"]}) == 7 and plan["is_demo"]
     biz = client.get(f"/api/businesses/{b['id']}", headers=auth).json()
@@ -117,6 +118,19 @@ def test_pdf_export_with_arabic(client, auth):
     r = client.get(f"/api/plans/{a['plans'][0]['id']}/pdf", headers=auth)
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF") and len(r.content) > 5000
+
+
+def test_pdf_export_in_french(client, auth):
+    b = create_business(client, auth)
+    a = run_analysis(client, auth, b["id"], language="fr")
+    r = client.get(f"/api/plans/{a['plans'][0]['id']}/pdf", headers=auth)
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    from pypdf import PdfReader
+    import io
+    text = "".join(pg.extract_text() for pg in PdfReader(io.BytesIO(r.content)).pages)
+    assert "Lundi" in text and "Données de démonstration" in text
+    for post in client.get(f"/api/plans/{a['plans'][0]['id']}", headers=auth).json()["posts"]:
+        assert post["promo_code"] in text  # chaque code promo figure dans le PDF
 
 
 def test_results_review_and_next_plan(client, auth):

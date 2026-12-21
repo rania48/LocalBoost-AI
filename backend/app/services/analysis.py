@@ -71,11 +71,11 @@ def save_plan(db: Session, analysis_id: str, plan: dict, niche_id: str | None, p
 
 
 def _progress_writer(analysis_id: str):
-    def report(agent: str, status: str, message: str) -> None:
+    def report(agent: str, status: str, message: str, info: dict | None = None) -> None:
         with SessionLocal() as db:
             a = db.get(Analysis, analysis_id)
             prog = dict(a.progress_json or {})
-            prog[agent] = {"status": status, "message": message, "at": time.time()}
+            prog[agent] = {**(prog.get(agent) or {}), **(info or {}), "status": status, "message": message, "at": time.time()}
             a.progress_json = prog
             db.commit()
     return report

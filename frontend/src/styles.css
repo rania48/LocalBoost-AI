@@ -180,3 +180,12 @@ code { background: var(--sand-50); padding: .1rem .35rem; border-radius: 6px; fo
 .sev-haute { color: var(--bad); font-weight: 700; } .sev-moyenne { color: var(--warn); font-weight: 600; } .sev-basse { color: var(--muted); }
 @media (max-width: 900px) { .flow-steps, .admin-grid { grid-template-columns: 1fr; } .agent-grid { grid-template-columns: 1fr; } .run-head { flex-direction: column; align-items: stretch; } }
 .section-title { font-size: 1.2rem; margin: 1.5rem 0 .25rem; display: flex; align-items: center; gap: .5rem; }
+@media (max-width: 600px) {
+  .ig-block { flex-direction: column; align-items: stretch; }
+  .btn { white-space: normal; text-align: center; }
+  .topbar { position: static; }
+  .page-head { flex-direction: column; align-items: stretch; }
+  .page-actions { justify-content: flex-start; }
+  .posts { grid-template-columns: 1fr; }
+  .launch { justify-content: stretch; } .launch .btn { width: 100%; }
+}

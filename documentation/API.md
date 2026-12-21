@@ -1,10 +1,12 @@
 # Documentation de l'API LocalBoost AI
 
-Documentation interactive : http://localhost:8000/docs (Swagger, servi en local). Spécification complète : `openapi.json`.
+Fichier généré depuis le code par `scripts/generer_docs.py`. Documentation interactive : http://localhost:8000/docs (Swagger servi en local). Spécification complète : `openapi.json`.
 
-Authentification : `Authorization: Bearer <jeton d'accès>` (15 min) ; renouvellement par `POST /api/auth/refresh` avec le cookie HttpOnly `lb_refresh` (7 jours, rotation à chaque usage).
+Authentification : `Authorization: Bearer <jeton d'accès>` (15 min) ; renouvellement par `POST /api/auth/refresh` avec le cookie HttpOnly `lb_refresh` (7 jours, rotation à chaque usage, détection de réutilisation).
 
-Toute ressource appartenant à un autre utilisateur répond **404** (son existence n'est pas révélée).
+Toute ressource appartenant à un autre utilisateur répond **404** (son existence n'est pas révélée). Les routes `/api/admin/*` exigent le rôle administrateur (403 sinon) et ne renvoient aucune donnée personnelle.
+
+Nombre de routes : 42.
 
 | Méthode | Chemin | Groupe | Description |
 | --- | --- | --- | --- |
@@ -23,6 +25,7 @@ Toute ressource appartenant à un autre utilisateur répond **404** (son existen
 | DELETE | `/api/auth/account` | Authentification | Delete Account |
 | GET | `/api/config` | Système | Public Config |
 | GET | `/api/dev/outbox` | Système | Boîte d'envoi de démonstration : disponible SEULEMENT en développement + mode démo + sans SMTP. |
+| GET | `/api/health` | Système | Health |
 | GET | `/api/businesses` | Commerces | List Businesses |
 | POST | `/api/businesses` | Commerces | Create Business |
 | GET | `/api/businesses/{business_id}` | Commerces | Get Business |
@@ -40,7 +43,27 @@ Toute ressource appartenant à un autre utilisateur répond **404** (son existen
 | POST | `/api/analyses/{analysis_id}/plans` | Plannings | Nouveau planning après modification de la niche ou changement de langue. |
 | GET | `/api/plans/{plan_id}` | Plannings | Get Plan |
 | GET | `/api/plans/{plan_id}/pdf` | Plannings | Export Pdf |
+| POST | `/api/plans/{plan_id}/niche-decision` | Résultats | Après le bilan : le commerçant valide la niche principale ou la révise (historique conservé dans le planning). |
 | PUT | `/api/posts/{post_id}/result` | Résultats | Save Result |
 | POST | `/api/plans/{plan_id}/review` | Résultats | Bilan hebdomadaire (Performance Checker) puis planning suivant ajusté (Content Creator), via le graphe hebdomadaire. |
 | GET | `/api/businesses/{business_id}/results` | Résultats | Résultats de tous les plannings du commerce (graphiques). |
-| GET | `/api/health` | Système | Health |
+| GET | `/api/admin/users` | Administration | List Users |
+| POST | `/api/admin/users/{user_id}/suspend` | Administration | Suspend User |
+| POST | `/api/admin/users/{user_id}/reactivate` | Administration | Reactivate User |
+| GET | `/api/admin/alerts` | Administration | Security Alerts |
+| GET | `/api/admin/audit/verify` | Administration | Verify Audit |
+
+## Codes d'erreur
+
+| Code | Signification |
+| --- | --- |
+| 400 | Paramètre invalide (ex. état OAuth Instagram expiré) |
+| 401 | Non authentifié ou session expirée |
+| 403 | E-mail non confirmé, compte suspendu ou route réservée à l'administrateur |
+| 404 | Ressource inexistante ou appartenant à un autre utilisateur |
+| 409 | Conflit métier (limite de 3 analyses par jour, bilan sans résultats, compte déjà suspendu…) |
+| 413 | Requête de plus de 1 Mo |
+| 422 | Données invalides (validation Pydantic) |
+| 423 | Compte verrouillé 15 min après 5 échecs |
+| 429 | Trop de requêtes (limitation de débit) |
+| 502 | Service externe ou LLM indisponible, message explicite |

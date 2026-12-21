@@ -29,9 +29,22 @@ def _offset(lat: float, lon: float, dist_m: float, bearing_deg: float) -> tuple[
     return round(lat + dlat, 6), round(lon + dlon, 6)
 
 
+# Centres approximatifs des grandes villes : la position fictive reste cohérente avec la ville saisie.
+CITY_CENTERS = {"casablanca": DEMO_CENTER, "rabat": (34.0209, -6.8416), "marrakech": (31.6295, -7.9811),
+                "fes": (34.0181, -5.0078), "tanger": (35.7595, -5.8340), "agadir": (30.4278, -9.5981),
+                "meknes": (33.8935, -5.5473), "oujda": (34.6814, -1.9086), "kenitra": (34.2610, -6.5802),
+                "tetouan": (35.5785, -5.3684), "sale": (34.0531, -6.7985), "el jadida": (33.2316, -8.5007)}
+
+
+def _norm(text: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower().strip()) if unicodedata.category(c) != "Mn")
+
+
 def geocode(address: str, city: str = "") -> dict:
     r = _rng("geo", address.lower(), city.lower())
-    lat, lon = _offset(*DEMO_CENTER, r.uniform(0, 600), r.uniform(0, 360))
+    center = CITY_CENTERS.get(_norm(city), DEMO_CENTER)
+    lat, lon = _offset(*center, r.uniform(0, 600), r.uniform(0, 360))
     return {"lat": lat, "lon": lon, "display_name": f"{address}, {city or 'Casablanca'} ({DEMO_LABEL})", "source": DEMO_SOURCE}
 
 

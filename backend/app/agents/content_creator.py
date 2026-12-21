@@ -60,6 +60,27 @@ KIND_WORDS = {
     "autre": ("produit", "la boutique", "#commercelocal"),
 }
 
+KIND_WORDS_AR = {"restaurant": ("طبقنا", "المطبخ"), "cafe": ("مشروبنا", "الكونتوار"), "beaute": ("علاجنا", "الصالون"),
+                 "sport": ("حصتنا", "القاعة"), "autre": ("منتوجنا", "المحل")}
+# Noms des occasions du Calendar en arabe (méthode par règles en arabe : aucun mot français dans les textes)
+OCCASIONS_AR = {"Nouvel An": "رأس السنة الميلادية", "Manifeste de l'Indépendance": "ذكرى تقديم وثيقة الاستقلال",
+                "Nouvel An amazigh (Yennayer)": "رأس السنة الأمازيغية (إيض يناير)", "Fête du Travail": "عيد الشغل",
+                "Fête du Trône": "عيد العرش", "Allégeance de Oued Eddahab": "ذكرى استرجاع وادي الذهب",
+                "Révolution du Roi et du Peuple": "ذكرى ثورة الملك والشعب", "Fête de la Jeunesse": "عيد الشباب",
+                "Fête de l'Unité": "عيد الوحدة", "Anniversaire de la Marche verte": "ذكرى المسيرة الخضراء",
+                "Fête de l'Indépendance": "عيد الاستقلال", "Nouvel An de l'Hégire": "رأس السنة الهجرية", "Achoura": "عاشوراء",
+                "Aïd al-Mawlid": "عيد المولد النبوي", "Début du Ramadan": "بداية رمضان", "Laylat al-Qadr": "ليلة القدر",
+                "Aïd al-Fitr": "عيد الفطر", "Aïd al-Adha": "عيد الأضحى", "Saint-Valentin": "عيد الحب",
+                "Rentrée scolaire": "الدخول المدرسي", "Période des examens": "فترة الامتحانات",
+                "Début des vacances d'été": "بداية العطلة الصيفية", "Fêtes de fin d'année": "احتفالات نهاية السنة",
+                "Black Friday": "الجمعة السوداء", "Mois de Ramadan en cours": "شهر رمضان"}
+
+
+def occasion_ar(name: str) -> str:
+    base = name.replace(" (date indicative)", "")
+    return OCCASIONS_AR.get(base, "مناسبة هذا الأسبوع") + (" (تاريخ تقريبي)" if base != name else "")
+
+
 FR = {  # (idée, accroche, légende, appel à l'action) par jour ; {x} remplacés à la volée
     0: ("Notre {item} signature en gros plan", "Vous ne connaissez pas encore notre {item} signature ?",
         "{highlight}Venez le découvrir chez {name}, {where}.", "Enregistrez ce post et venez avec le code"),
@@ -75,13 +96,13 @@ FR = {  # (idée, accroche, légende, appel à l'action) par jour ; {x} remplac�
         "Abonnez-vous pour ne rien manquer de la semaine prochaine"),
 }
 AR = {
-    0: ("طبقنا المميز", "هل جربت {item} المميز عندنا؟", "تعالوا اكتشفوه عند {name}، {where}.", "احفظ هذا المنشور وتعال مع الرمز"),
-    1: ("{occasion}", "استعدوا لـ {occasion}", "عرض خاص بهذه المناسبة عند {name}، {where}.", "احجز الآن برسالة خاصة"),
-    2: ("عرض خاص", "هذا العرض لكم", "عرض مخصص عند {name}، {where}.", "أشر إلى صديق يجب أن يأتي معك"),
-    3: ("{trend}", "الكل يتحدث عن هذا", "جربوه عند {name}، {where}.", "شاركونا رأيكم في التعليقات"),
+    0: ("{item_ar} المميز عن قرب", "هل جربتم {item_ar} المميز؟", "تعالوا اكتشفوه عند {name}، {where}.", "احفظوا هذا المنشور وتعالوا مع الرمز"),
+    1: ("{occasion_ar}", "استعدوا لـ{occasion_ar}", "عرض خاص بهذه المناسبة عند {name}، {where}.", "احجزوا الآن برسالة خاصة"),
+    2: ("عرض خاص بزبنائنا الجدد", "هذا العرض لكم", "عرض مخصص{price_ar} عند {name}، {where}.", "أشيروا إلى صديق يجب أن يأتي معكم"),
+    3: ("ما يحبه الجميع هذا الأسبوع", "الكل يتحدث عن هذا", "جربوه عند {name}، {where}.", "شاركونا رأيكم في التعليقات"),
     4: ("آراء زبنائنا", "شكراً لثقتكم", "شكراً لكل زبنائنا الأوفياء. {name}، {where}.", "شارك هذا المنشور مع من يجب أن يجرب"),
     5: ("3 أسباب لزيارتنا", "3 أسباب للمجيء هذا الأسبوع", "الجودة، الاستقبال، والرمز الخاص بهذا المنشور. {name}، {where}.", "أظهر هذا المنشور مع الرمز"),
-    6: ("كواليس الفريق", "تعرفوا على فريقنا", "فريق {name} في انتظاركم، {where}.", "تابعونا حتى لا يفوتكم جديد الأسبوع"),
+    6: ("كواليس {behind_ar} والفريق", "وراء {behind_ar} فريق كامل", "فريق {name} في انتظاركم، {where}.", "تابعونا حتى لا يفوتكم جديد الأسبوع"),
 }
 
 
@@ -94,12 +115,16 @@ def rule_based(business: BusinessIn, niches: list[NicheItem], collected: dict, l
     perf = collected.get("performance") or {}
     best_fmt = perf.get("best_format") or "Reel"
     main, second = niches[0], niches[1]
-    item, behind, sector_tag = KIND_WORDS[business_kind(business.service_type)]
+    kind = business_kind(business.service_type)
+    item, behind, sector_tag = KIND_WORDS[kind]
+    item_ar, behind_ar = KIND_WORDS_AR[kind]
     where = business.address.split(",")[0] + (f" ({business.city})" if business.city else "")
     niche1, niche2 = main.label.split(",")[0].strip(), second.label.split(",")[0].strip()
     o = occasions[0] if occasions else None
     values = {
-        "item": item, "behind": behind, "name": business.name, "where": where,
+        "item": item, "behind": behind, "name": business.name, "where": where, "item_ar": item_ar, "behind_ar": behind_ar,
+        "occasion_ar": occasion_ar(o["name"]) if o else "جديد هذا الأسبوع",
+        "price_ar": f" ابتداءً من {business.avg_price:g} درهم" if business.avg_price else "",
         "highlight": f"{business.highlights.capitalize()}. " if business.highlights else "",
         "price": f" à partir de {business.avg_price:g} DH" if business.avg_price else "",
         "niche2": niche2.lower(), "niche2_cap": niche2,

@@ -14,7 +14,7 @@ load_dotenv(ROOT_DIR / ".env")
 
 
 def _env(name: str, default: str = "") -> str:
-    return os.getenv(name, default).strip()
+    return (os.getenv(name) or default).strip()  # une valeur vide dans .env reprend la valeur par défaut
 
 
 @dataclass
@@ -70,6 +70,15 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    def __post_init__(self) -> None:
+        # Chemin SQLite relatif (« sqlite:///./localboost.db ») : toujours rapporté au dossier backend/, quel que soit
+        # le dossier d'où l'on lance le serveur, les tests ou un script (sinon deux bases différentes seraient créées).
+        prefix = "sqlite:///"
+        if self.database_url.startswith(prefix) and not self.database_url.startswith(prefix + "/"):
+            rel = self.database_url[len(prefix):]
+            if not (len(rel) > 1 and rel[1] == ":"):  # chemin Windows absolu (C:/...) laissé tel quel
+                self.database_url = prefix + str((ROOT_DIR / "backend" / rel).resolve()).replace("\\", "/")
 
     @property
     def llm_providers(self) -> list[str]:

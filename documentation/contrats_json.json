@@ -1152,6 +1152,18 @@
         "title": "Total Promo Uses",
         "type": "integer"
       },
+      "avg_engagement_rate": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Avg Engagement Rate"
+      },
       "scores": {
         "items": {
           "$ref": "#/$defs/PostScore"
@@ -1214,5 +1226,531 @@
     ],
     "title": "ReviewOut",
     "type": "object"
+  },
+  "_api": {
+    "AnalysisCreate": {
+      "properties": {
+        "language": {
+          "default": "fr",
+          "enum": [
+            "fr",
+            "ar"
+          ],
+          "title": "Language",
+          "type": "string"
+        }
+      },
+      "title": "AnalysisCreate",
+      "type": "object"
+    },
+    "BusinessCreate": {
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "address": {
+          "description": "Adresse ou quartier",
+          "maxLength": 255,
+          "minLength": 2,
+          "title": "Address",
+          "type": "string"
+        },
+        "city": {
+          "default": "",
+          "maxLength": 120,
+          "title": "City",
+          "type": "string"
+        },
+        "service_type": {
+          "maxLength": 120,
+          "minLength": 2,
+          "title": "Service Type",
+          "type": "string"
+        },
+        "avg_price": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Price"
+        },
+        "highlights": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Highlights",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "address",
+        "service_type"
+      ],
+      "title": "BusinessCreate",
+      "type": "object"
+    },
+    "BusinessOut": {
+      "$defs": {
+        "InstagramStatus": {
+          "properties": {
+            "connected": {
+              "title": "Connected",
+              "type": "boolean"
+            },
+            "is_demo": {
+              "default": false,
+              "title": "Is Demo",
+              "type": "boolean"
+            },
+            "connected_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Connected At"
+            },
+            "scopes": {
+              "default": "",
+              "title": "Scopes",
+              "type": "string"
+            }
+          },
+          "required": [
+            "connected"
+          ],
+          "title": "InstagramStatus",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "city": {
+          "title": "City",
+          "type": "string"
+        },
+        "service_type": {
+          "title": "Service Type",
+          "type": "string"
+        },
+        "avg_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Price"
+        },
+        "highlights": {
+          "title": "Highlights",
+          "type": "string"
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lat"
+        },
+        "lon": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lon"
+        },
+        "geocode_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Geocode Source"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "instagram": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstagramStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address",
+        "city",
+        "service_type",
+        "avg_price",
+        "highlights",
+        "lat",
+        "lon",
+        "geocode_source",
+        "created_at"
+      ],
+      "title": "BusinessOut",
+      "type": "object"
+    },
+    "BusinessUpdate": {
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "city": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "City"
+        },
+        "service_type": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Type"
+        },
+        "avg_price": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Price"
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Highlights"
+        }
+      },
+      "title": "BusinessUpdate",
+      "type": "object"
+    },
+    "InstagramCode": {
+      "properties": {
+        "code": {
+          "maxLength": 2048,
+          "minLength": 5,
+          "title": "Code",
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 2048,
+          "minLength": 10,
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "state"
+      ],
+      "title": "InstagramCode",
+      "type": "object"
+    },
+    "InstagramStatus": {
+      "properties": {
+        "connected": {
+          "title": "Connected",
+          "type": "boolean"
+        },
+        "is_demo": {
+          "default": false,
+          "title": "Is Demo",
+          "type": "boolean"
+        },
+        "connected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connected At"
+        },
+        "scopes": {
+          "default": "",
+          "title": "Scopes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connected"
+      ],
+      "title": "InstagramStatus",
+      "type": "object"
+    },
+    "NicheDecisionIn": {
+      "properties": {
+        "decision": {
+          "enum": [
+            "valider",
+            "reviser"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "justification": {
+          "anyOf": [
+            {
+              "maxLength": 800,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Justification"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "NicheDecisionIn",
+      "type": "object"
+    },
+    "NicheUpdate": {
+      "properties": {
+        "label": {
+          "maxLength": 200,
+          "minLength": 3,
+          "title": "Label",
+          "type": "string"
+        },
+        "justification": {
+          "anyOf": [
+            {
+              "maxLength": 800,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Justification"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "NicheUpdate",
+      "type": "object"
+    },
+    "PostResultIn": {
+      "properties": {
+        "promo_uses": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Promo Uses",
+          "type": "integer"
+        },
+        "views": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Views"
+        },
+        "likes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Likes"
+        },
+        "comments": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comments"
+        },
+        "shares": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shares"
+        }
+      },
+      "required": [
+        "promo_uses"
+      ],
+      "title": "PostResultIn",
+      "type": "object"
+    },
+    "RegenerateIn": {
+      "properties": {
+        "language": {
+          "default": "fr",
+          "enum": [
+            "fr",
+            "ar"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "parent_plan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Plan Id"
+        }
+      },
+      "title": "RegenerateIn",
+      "type": "object"
+    }
   }
 }

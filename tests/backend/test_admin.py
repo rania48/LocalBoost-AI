@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.models import AuditLog, User
 from app.security import email_index
-from tests.conftest import PASSWORD, register_and_login
+from tests.backend.conftest import PASSWORD, register_and_login
 
 
 def make_admin(client, email="admin@example.com"):

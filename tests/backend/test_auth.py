@@ -7,7 +7,7 @@ from app.database import SessionLocal, utcnow
 from app.models import AuditLog, EmailToken, User
 from app.security import decrypt
 from app.services.audit import verify_chain
-from tests.conftest import OUTBOX, PASSWORD, last_token, register_and_login
+from tests.backend.conftest import OUTBOX, PASSWORD, last_token, register_and_login
 
 
 def use_refresh(client, token):

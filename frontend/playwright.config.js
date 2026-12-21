@@ -1,10 +1,18 @@
 import { defineConfig } from '@playwright/test'
+import Module from 'node:module'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// Les scénarios sont rangés dans ../tests/e2e : on leur donne accès aux dépendances du frontend.
+const here = path.dirname(fileURLToPath(import.meta.url))
+process.env.NODE_PATH = [path.join(here, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter)
+Module._initPaths()
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: '../tests/e2e',
   timeout: 120_000,
   workers: 1,
-  reporter: [['list'], ['json', { outputFile: '../resultats/playwright-results.json' }]],
+  reporter: [['list'], ['json', { outputFile: path.join(here, '../resultats/playwright-results.json') }]],
   use: {
     baseURL: process.env.BASE_URL || 'http://127.0.0.1:5173',
     viewport: { width: 1440, height: 900 },

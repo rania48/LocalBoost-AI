@@ -4,7 +4,7 @@ from sqlalchemy import select, text
 
 from app.database import SessionLocal
 from app.models import Analysis, Business, PlannedPost, SocialAccount
-from tests.conftest import register_and_login
+from tests.backend.conftest import register_and_login
 
 FICHE = {"name": "Dar Tajine (fictif)", "address": "Maârif", "city": "Casablanca", "service_type": "Restaurant marocain"}
 

@@ -1,7 +1,7 @@
 // Parcours complet en mode démonstration, avec captures d'écran réelles dans ../captures/.
 import { expect, test } from '@playwright/test'
 
-const SHOTS = '../captures'
+const SHOTS = require('path').resolve(__dirname, '../../captures')
 async function shot(page, name, full = false) {
   // attend la disparition des notifications pour des captures lisibles (elles restent visibles à l'écran pour l'utilisateur)
   await page.locator('.toast').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})

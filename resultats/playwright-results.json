@@ -3,10 +3,11 @@
     "argv": [
       "/opt/node22/bin/node",
       "/home/claude/localboost/frontend/node_modules/.bin/playwright",
-      "test"
+      "test",
+      "--list"
     ],
     "configFile": "/home/claude/localboost/frontend/playwright.config.js",
-    "rootDir": "/home/claude/localboost/frontend/e2e",
+    "rootDir": "/home/claude/localboost/tests/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -16,21 +17,17 @@
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 1
-    },
+    "metadata": {},
     "preserveOutput": "always",
     "projects": [
       {
         "outputDir": "/home/claude/localboost/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "id": "",
         "name": "",
-        "testDir": "/home/claude/localboost/frontend/e2e",
+        "testDir": "/home/claude/localboost/tests/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -45,12 +42,10 @@
         "outputDir": "/home/claude/localboost/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "name": "",
-        "testDir": "/home/claude/localboost/frontend/e2e",
-        "snapshotDir": "/home/claude/localboost/frontend/e2e",
+        "testDir": "/home/claude/localboost/tests/e2e",
+        "snapshotDir": "/home/claude/localboost/tests/e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 120000,
@@ -84,7 +79,7 @@
       [
         "json",
         {
-          "outputFile": "../resultats/playwright-results.json"
+          "outputFile": "/home/claude/localboost/resultats/playwright-results.json"
         }
       ]
     ],
@@ -118,22 +113,8 @@
               "expectedStatus": "passed",
               "projectId": "",
               "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 23190,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-19T16:41:48.119Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
+              "results": [],
+              "status": "skipped"
             }
           ],
           "id": "62155ee625a5457945c5-00c529187d4ce16fe170",
@@ -146,10 +127,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-19T16:41:47.830Z",
-    "duration": 23834.667999999998,
-    "expected": 1,
-    "skipped": 0,
+    "startTime": "2026-12-21T11:43:21.404Z",
+    "duration": 34.483000000000004,
+    "expected": 0,
+    "skipped": 1,
     "unexpected": 0,
     "flaky": 0
   }

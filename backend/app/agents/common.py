@@ -42,7 +42,8 @@ def load_prompt(name: str) -> str:
     return (PROMPTS / f"{name}.md").read_text(encoding="utf-8")
 
 
-async def llm_structured(agent: str, prompt_name: str, payload: object, schema: type[T], extra: dict | None = None) -> tuple[T, str]:
+async def llm_structured(agent: str, prompt_name: str, payload: object, schema: type[T], extra: dict | None = None,
+                         repair=None) -> tuple[T, str]:
     """Appelle le LLM et valide la sortie. JSON ou schéma invalide : une nouvelle tentative, puis AgentError.
 
     Lève LLMUnavailable si aucun fournisseur n'est configuré ou joignable.
@@ -61,6 +62,8 @@ async def llm_structured(agent: str, prompt_name: str, payload: object, schema: 
         except ExternalServiceError as exc:
             raise LLMUnavailable(exc.message)
         data = {**res.data, **(extra or {}), "generator": f"llm:{res.provider}"}
+        if repair is not None:  # complète les champs manquants à partir d'un brouillon ; la méthode l'indique
+            data = repair(data)
         try:
             return schema.model_validate(data), res.provider
         except ValidationError as exc:

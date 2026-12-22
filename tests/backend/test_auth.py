@@ -26,7 +26,12 @@ def test_register_same_response_for_existing_email(client):
     r2 = client.post("/api/auth/register", json={"email": "a@example.com", "password": PASSWORD})
     assert r1.status_code == r2.status_code == 202
     assert r1.json() == r2.json()
-    assert len(OUTBOX) == 1  # un seul e-mail : pas de nouveau compte créé
+    # Compte jamais confirmé : un nouveau lien est envoyé (même compte, aucun doublon créé).
+    assert len(OUTBOX) == 2
+    client.post("/api/auth/confirm", json={"token": last_token()})
+    r3 = client.post("/api/auth/register", json={"email": "a@example.com", "password": PASSWORD})
+    assert r3.status_code == 202 and r3.json() == r1.json()
+    assert len(OUTBOX) == 2  # compte déjà actif : aucun e-mail, réponse identique
 
 
 def test_cv01_account_unusable_before_confirmation(client):

@@ -7,10 +7,15 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT_DIR / ".env")
+# Les clés de services écrites dans .env (même vides) priment sur des variables Windows/Linux homonymes laissées par
+# d'autres projets : sinon une ancienne GROQ_API_KEY du système serait utilisée à l'insu du groupe.
+for _k, _v in dotenv_values(ROOT_DIR / ".env").items():
+    if _k.endswith(("_API_KEY", "_APP_SECRET", "_APP_ID")) or _k.startswith("SMTP_"):
+        os.environ[_k] = _v or ""
 
 
 def _env(name: str, default: str = "") -> str:
@@ -37,8 +42,11 @@ class Settings:
     ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434"))
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL"))
     ollama_timeout_s: float = field(default_factory=lambda: float(_env("OLLAMA_TIMEOUT", "600") or 600))
-    ollama_num_ctx: int = field(default_factory=lambda: int(_env("OLLAMA_NUM_CTX", "8192") or 8192))
+    ollama_num_ctx: int = field(default_factory=lambda: int(_env("OLLAMA_NUM_CTX", "4096") or 4096))
     # Ordre de bascule des fournisseurs LLM (le premier est le fournisseur principal)
+    ollama_num_predict: int = field(default_factory=lambda: int(_env("OLLAMA_NUM_PREDICT", "2500") or 2500))
+    # Arabe avec un petit modèle local : « regles » (défaut, textes arabes relus et fixes) ou « llm »
+    ollama_arabic: str = field(default_factory=lambda: _env("OLLAMA_ARABIC", "regles").lower())
     llm_order: str = field(default_factory=lambda: _env("LLM_PROVIDER_ORDER", "gemini,groq,ollama"))
 
     tavily_api_key: str = field(default_factory=lambda: _env("TAVILY_API_KEY"))
@@ -51,8 +59,9 @@ class Settings:
     smtp_host: str = field(default_factory=lambda: _env("SMTP_HOST"))
     smtp_port: int = field(default_factory=lambda: int(_env("SMTP_PORT", "587") or 587))
     smtp_user: str = field(default_factory=lambda: _env("SMTP_USER"))
-    smtp_password: str = field(default_factory=lambda: _env("SMTP_PASSWORD"))
-    smtp_from: str = field(default_factory=lambda: _env("SMTP_FROM", "no-reply@localboost.local"))
+    # Les mots de passe d'application Gmail s'affichent en 4 groupes séparés d'espaces : on les retire.
+    smtp_password: str = field(default_factory=lambda: _env("SMTP_PASSWORD").replace(" ", ""))
+    smtp_from: str = field(default_factory=lambda: _env("SMTP_FROM"))
 
     # Règles fixées par le cahier des charges
     access_token_minutes: int = 15

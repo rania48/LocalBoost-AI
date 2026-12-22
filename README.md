@@ -13,66 +13,63 @@ clients réellement venus. Le bilan hebdomadaire ajuste automatiquement la semai
 
 ## Installation (Windows)
 
-Prérequis : **Python 3.10+** et **Node.js 18+**.
+Prérequis : Python 3.10+, Node.js 18+. Facultatif : Ollama (modèle local).
 
-1. Double-cliquez sur `scripts\installer.bat` (environnement Python, dépendances, fichier `.env` avec secrets générés, dépendances React).
-2. Double-cliquez sur `scripts\demarrer.bat` : le backend (port 8000) et le frontend (port 5173) démarrent, le navigateur s'ouvre.
-3. Swagger : http://localhost:8000/docs
+1. Double-cliquer sur **`installer.bat`** : environnement Python, `.env` avec secrets locaux générés, dépendances du
+   frontend, navigateur de test Playwright.
+2. Double-cliquer sur **`demarrer.bat`** puis ouvrir http://localhost:5173 (API et Swagger : http://localhost:8000/docs).
 
-Linux, macOS ou WSL : `scripts/installer.sh` puis `scripts/demarrer.sh`.
+Linux / macOS / WSL : `./installer.sh` puis `./demarrer.sh`. Guide détaillé : `documentation/GUIDE_INSTALLATION.md`.
 
 ## Modes de fonctionnement
 
-Dans `.env` : `LOCALBOOST_MODE=demo` ou `LOCALBOOST_MODE=real`.
-
-| Mode | Données | Usage |
+| Mode | `LOCALBOOST_MODE` | Données |
 | --- | --- | --- |
-| `demo` | Lieux, concurrents, avis, tendances et statistiques Instagram **fictifs**, marqués « Données de démonstration » partout (écran, PDF). Le calendrier reste réel (calcul Umm al-Qura + jours fériés). Sans SMTP, les e-mails s'affichent dans une boîte d'envoi de démonstration. | Soutenance sans dépendre d'Internet |
-| `real` | OpenStreetMap (Nominatim, Overpass), Tavily, AlAdhan, API Instagram, LLM. Une panne affiche une erreur explicite : **jamais** de données fictives présentées comme réelles. | Utilisation réelle |
+| Démonstration | `demo` | lieux, concurrents, avis, tendances et compte Instagram **fictifs**, signalés « Données de démonstration » à l'écran et dans le PDF ; boîte d'envoi de démonstration pour les e-mails |
+| Réel | `real` | OpenStreetMap (Nominatim, Overpass), Tavily, AlAdhan, API Instagram ; aucune donnée fictive, sources et dates affichées, panne signalée sans invention |
 
-### Clés à renseigner dans `.env` (toutes gratuites)
+## Intelligence artificielle
 
-| Variable | Service | Obligatoire en mode réel |
+| Variable | Rôle | Valeur conseillée |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Google AI Studio (LLM principal) | au moins un LLM |
-| `GROQ_API_KEY` | Groq (LLM de secours) | facultatif |
-| `OLLAMA_MODEL` | Ollama local (dernier secours), ex. `llama3.1` | facultatif |
-| `TAVILY_API_KEY` | Recherche web (réputation, tendances) | oui |
-| `OSM_USER_AGENT` | Identification exigée par OpenStreetMap | oui (mettre votre e-mail) |
-| `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | Application Meta en mode développement | facultatif |
-| `SMTP_*` | Envoi réel des e-mails | facultatif |
+| `LLM_PROVIDER_ORDER` | ordre de bascule ; le premier configuré est le fournisseur principal | `groq,gemini,ollama` |
+| `GROQ_API_KEY`, `GROQ_MODEL` | fournisseur principal (gratuit) | console.groq.com · `openai/gpt-oss-120b` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | alternative (gratuit) | aistudio.google.com · `gemini-3.6-flash` |
+| `OLLAMA_MODEL` | secours local | `qwen2.5:3b` sur un PC de 8 Go (`llama3` : 0,23 jeton/s mesuré, trop lent) |
+| `OLLAMA_NUM_CTX`, `OLLAMA_NUM_PREDICT`, `OLLAMA_TIMEOUT` | réglages pour petit PC | `4096`, `2500`, `600` |
+| `OLLAMA_ARABIC` | arabe quand Ollama est seul : textes relus par règles (`regles`) ou `llm` | `regles` |
+| `TAVILY_API_KEY` | recherche web (Reputation, Trend) | app.tavily.com |
 
-Sans LLM joignable, les agents Audience Discovery, Content Creator, Reputation, Trend et Performance Checker utilisent
-une méthode par règles, signalée dans l'interface (« générateur : regles »).
-
-### Connecter un compte Instagram de test (facultatif)
-
-1. Sur developers.facebook.com, créez une application, ajoutez le produit **Instagram → API setup with Instagram login**.
-2. Ajoutez le compte Instagram **professionnel** de test comme testeur de l'application (aucune validation Meta n'est nécessaire en mode développement).
-3. Déclarez l'URL de redirection qui mène à la page `/instagram/callback` du frontend et reportez-la dans `INSTAGRAM_REDIRECT_URI`. Meta impose en général une adresse HTTPS : en local, utilisez un tunnel HTTPS ou vérifiez ce que le tableau de bord Meta accepte (point non testé avec un vrai compte).
-4. Dans l'application, bouton « Connecter Instagram » : vous vous connectez **vous-même** sur la page d'Instagram. Permissions demandées en lecture seule : `instagram_business_basic`, `instagram_business_manage_insights`.
+Sans LLM joignable, les agents utilisent leurs règles. La **méthode réellement utilisée** (LLM Groq / Gemini / Ollama,
+règles, calcul) est affichée sur chaque agent, chaque niche, chaque planning et dans le bilan. Les textes générés passent
+un filtre : aucune réduction, offre, gratuité ou parole de client inventée (texte remplacé par les règles et signalé).
 
 ## Tests
 
-`scripts\tests.bat` (ou `tests.sh`) : 78 tests backend (pytest) puis parcours de bout en bout Playwright (serveurs démarrés).
-Validation sur trois commerces : `backend\.venv\Scripts\python scripts\validate_three_businesses.py`.
+| Script | Contenu |
+| --- | --- |
+| `tests.bat` / `tests.sh` | tests automatisés (pytest, services externes simulés par Respx) puis parcours Playwright si l'application tourne |
+| `tests_reels.bat` / `tests_reels.sh` | services externes réels, Ollama avec les agents (FR et AR), analyse complète en mode réel de trois commerces |
+| `captures.bat` / `captures.sh` | parcours de bout en bout et 24 captures du frontend (instance dédiée, base temporaire) |
+| `validation_finale.bat` | les trois à la suite, sans intervention |
+| `diagnostic_ollama.bat`, `sonde_overpass.bat` | vitesse réelle d'Ollama ; réponse brute d'Overpass |
+
+Sorties brutes : `logs/` (exclu du livrable) ; synthèses : `resultats/`. État de validation : `documentation/VALIDATION.md`.
 
 ## Structure
 
 ```
-backend/app/api/          routes FastAPI (auth.py, routes.py, deps.py : contrôle de propriété)
-backend/app/agents/       9 agents + prompts/ (un fichier par agent)
-backend/app/connectors/   osm.py, web.py (Tavily, AlAdhan), instagram.py, llm.py, demo.py, gateway.py
-backend/app/graph.py      graphe LangGraph (flux d'analyse + flux hebdomadaire)
-backend/app/models/       12 tables SQLAlchemy
-backend/app/security/     Argon2id, JWT, AES-256-GCM, limitation de débit
-backend/app/services/     analyse, audit chaîné, e-mails, PDF
-backend/tests/            tests unitaires, connecteurs, agents, graphe, API
-frontend/src/pages/       9 écrans React ; components/ ; services/api.js
-frontend/e2e/             parcours Playwright
-docs/                     API, contrats JSON, diagrammes UML (Mermaid + PNG), openapi.json
-captures/ resultats/ rapport/ soutenance/ scripts/
+backend/        API FastAPI, 9 agents (app/agents), graphes LangGraph (app/graph.py), connecteurs, sécurité
+frontend/       React 18 + Vite, 9 écrans, carte Leaflet, graphiques Recharts
+tests/          backend/ (pytest) et e2e/ (Playwright)
+conception/     8 diagrammes (sources Mermaid + PNG), graphes LangGraph exportés du code
+documentation/  API, contrats JSON, base de données, guides, validation BF/CV
+captures/       24 captures réelles du frontend
+resultats/      sorties des tests (pytest, Playwright, tests réels, PDF)
+scripts/        secrets, administrateur, tests réels, génération de la documentation
 ```
+
+Premier administrateur : `backend\.venv\Scripts\python scripts\creer_admin.py adresse@exemple.com` (compte existant et confirmé).
 
 ## Sécurité
 

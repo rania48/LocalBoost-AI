@@ -4,6 +4,14 @@ import { useAuth } from '../components/Layout.jsx'
 import { Badge, Button, Card, Field, PageHead, Spinner, useAsync, useConfig, useToast } from '../components/ui.jsx'
 import { admin, api, auth } from '../services/api.js'
 
+function deviceLabel(ua = '') {
+  // ordre important : Edge et Chrome contiennent aussi « Safari » dans leur identifiant
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? (/HeadlessChrome/.test(ua) ? 'Chrome (test automatisé)' : 'Chrome') : /Safari\//.test(ua) ? 'Safari' : 'Navigateur'
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : ''
+  return os ? `${browser} · ${os}` : browser
+}
+
 const PROVIDER = { gemini: 'Gemini', groq: 'Groq', ollama: 'Ollama (local)' }
 
 function AdminSection() {
@@ -68,9 +76,11 @@ function AiCard() {
       <ul className="list">
         <li><div><b>Fournisseur principal</b><p className="muted small">{cfg.llm_primary ? `${PROVIDER[cfg.llm_primary]} — modèle ${cfg.llm_models?.[cfg.llm_primary] || '—'}` : 'Aucun LLM configuré : les agents utilisent leurs règles'}</p></div>
           <Badge tone={cfg.llm_primary ? 'good' : 'neutral'}>{cfg.llm_primary ? 'actif' : 'règles'}</Badge></li>
-        <li><div><b>Ordre de secours</b><p className="muted small">{order.length ? [...order.map((p) => PROVIDER[p]), 'règles'].join(' → ') : 'règles uniquement'}</p></div></li>
+        <li><div><b>Ordre de secours</b><p className="muted small">{[...(cfg.llm_order || order).map((p) => `${PROVIDER[p]}${order.includes(p) ? '' : ' (clé absente)'}`), 'règles'].join(' → ')}</p></div></li>
         <li><div><b>Recherche web (Reputation, Trend)</b><p className="muted small">Tavily {cfg.tavily_configured ? 'configuré' : 'non configuré'}</p></div>
           <Badge tone={cfg.tavily_configured ? 'good' : 'neutral'}>{cfg.tavily_configured ? 'actif' : 'absent'}</Badge></li>
+        <li><div><b>E-mails (confirmation, réinitialisation)</b><p className="muted small">{{ smtp: 'Envoi réel par SMTP', demo_outbox: 'Boîte d\'envoi de démonstration (aucun e-mail réel)', indisponible: 'SMTP non configuré : aucun e-mail ne peut partir' }[cfg.email_delivery] || '—'}</p></div>
+          <Badge tone={cfg.email_delivery === 'smtp' ? 'good' : 'neutral'}>{{ smtp: 'actif', demo_outbox: 'démo', indisponible: 'absent' }[cfg.email_delivery] || '—'}</Badge></li>
         <li><div><b>Mode</b><p className="muted small">{cfg.mode === 'demo' ? 'Démonstration : données fictives signalées partout' : 'Réel : données collectées en direct, sources et dates affichées'}</p></div></li>
       </ul>
       <p className="muted small">La méthode réellement utilisée (LLM ou règles) est indiquée sur chaque agent, niche et planning. Les clés restent sur le serveur.</p>
@@ -109,7 +119,7 @@ export default function Settings() {
         <Card title="Sessions actives">
           {sessions.loading ? <Spinner /> : (
             <ul className="list">{(sessions.data || []).map((s) => (
-              <li key={s.id}><div><b>{s.user_agent.split(' ').slice(-1)[0] || 'Navigateur'}</b>{s.current && <> <Badge tone="good">cette session</Badge></>}
+              <li key={s.id}><div><b>{deviceLabel(s.user_agent)}</b>{s.current && <> <Badge tone="good">cette session</Badge></>}
                 <p className="muted small">Ouverte le {new Date(s.created_at + 'Z').toLocaleString('fr-FR')} · expire le {new Date(s.expires_at + 'Z').toLocaleDateString('fr-FR')}</p></div>
                 {!s.current && <Button variant="ghost" onClick={async () => { await auth.revokeSession(s.id); toast('Session fermée'); sessions.reload() }}>Fermer</Button>}</li>))}</ul>
           )}

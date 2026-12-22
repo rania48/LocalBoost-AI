@@ -1,6 +1,7 @@
 """Authentification : inscription, confirmation, connexion, sessions, mot de passe, suppression du compte."""
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import timedelta
 
@@ -17,12 +18,26 @@ from app.schemas.auth import (AccessOut, ChangePasswordIn, DeleteAccountIn, Forg
 from app.security import (DUMMY_HASH, create_access_token, decrypt, email_index, encrypt, hash_password, new_opaque_token,
                           password_problems, sha256, verify_password)
 from app.services.audit import audit
-from app.services.email import confirmation_email, reset_email, send_email
+from app.services.email import (EmailNotConfigured, EmailSendError, confirmation_email, mask_email, reset_email,
+                                send_email)
 
 router = APIRouter(prefix="/api/auth", tags=["Authentification"])
 REFRESH_COOKIE = "lb_refresh"
 GENERIC_REGISTER = "Si l'adresse est valide, un e-mail de confirmation vient d'être envoyé."
-BAD_CREDENTIALS = HTTPException(status.HTTP_401_UNAUTHORIZED, "Identifiants incorrects.")
+BAD_CREDENTIALS = HTTPException(status.HTTP_401_UNAUTHORIZED, "Adresse e-mail ou mot de passe incorrect.")
+log = logging.getLogger("localboost.auth")
+
+
+def _deliver(to: str, subject_body: tuple[str, str], kind: str) -> None:
+    """Envoie l'e-mail ; une panne SMTP devient une erreur 503 claire (jamais un faux succès)."""
+    try:
+        send_email(to, *subject_body, kind=kind)
+    except EmailNotConfigured:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "L'envoi d'e-mails n'est pas configuré sur ce serveur. Contactez l'administrateur.") from None
+    except EmailSendError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "L'e-mail n'a pas pu être envoyé pour le moment. Réessayez dans quelques minutes.") from None
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -74,7 +89,13 @@ def register(body: RegisterIn, db: Session = Depends(get_db)) -> MessageOut:
         token = _new_email_token(db, user, "confirm")
         audit(db, user.id, "user.registered")
         db.commit()
-        send_email(body.email, *confirmation_email(f"{get_settings().frontend_url}/confirmer?token={token}"))
+        _deliver(body.email, confirmation_email(f"{get_settings().frontend_url}/confirmer?token={token}"), "confirmation")
+    elif existing.status == "PENDING_EMAIL":
+        # Inscription répétée d'un compte jamais confirmé : nouveau lien (le mot de passe initial reste celui du compte).
+        hash_password(body.password)
+        token = _new_email_token(db, existing, "confirm")
+        db.commit()
+        _deliver(body.email, confirmation_email(f"{get_settings().frontend_url}/confirmer?token={token}"), "confirmation")
     else:
         hash_password(body.password)  # même coût de calcul : la réponse ne révèle pas si l'adresse existe
     return MessageOut(message=GENERIC_REGISTER)
@@ -98,7 +119,7 @@ def resend_confirmation(body: ForgotIn, db: Session = Depends(get_db)) -> Messag
     if user and user.status == "PENDING_EMAIL":
         token = _new_email_token(db, user, "confirm")
         db.commit()
-        send_email(body.email, *confirmation_email(f"{get_settings().frontend_url}/confirmer?token={token}"))
+        _deliver(body.email, confirmation_email(f"{get_settings().frontend_url}/confirmer?token={token}"), "confirmation")
     return MessageOut(message=GENERIC_REGISTER)
 
 
@@ -108,9 +129,13 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     user = db.scalar(select(User).where(User.email_hash == email_index(body.email)))
     if user is None:
         verify_password(DUMMY_HASH, body.password)
+        log.info("Connexion refusée : aucun compte pour %s.", mask_email(body.email))
+        audit(db, "", "login.unknown_account", details={"ip": client_key(request)})
+        db.commit()
         raise BAD_CREDENTIALS
     now = utcnow()
     if user.locked_until and user.locked_until > now:
+        log.info("Connexion refusée : compte %s verrouillé.", user.id[:8])
         raise HTTPException(status.HTTP_423_LOCKED, "Compte temporairement verrouillé après plusieurs échecs. Réessayez plus tard.")
     if not verify_password(user.password_hash, body.password):
         user.failed_login_count += 1
@@ -120,13 +145,15 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
             audit(db, user.id, "user.locked", details={"ip": client_key(request)})
         audit(db, user.id, "login.failed", details={"ip": client_key(request)})
         db.commit()
+        log.info("Connexion refusée : mot de passe incorrect pour le compte %s.", user.id[:8])
         raise BAD_CREDENTIALS
     if user.status == "SUSPENDED":
         audit(db, user.id, "login.refused_suspended", details={"ip": client_key(request)})
         db.commit()
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Contactez l'administrateur.")
     if user.status != "ACTIVE":
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirmez d'abord votre adresse e-mail.")
+        log.info("Connexion refusée : adresse du compte %s non confirmée.", user.id[:8])
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Confirmez d'abord votre adresse e-mail (lien reçu par e-mail).")
     user.failed_login_count, user.locked_until, user.last_login_at = 0, None, now
     out = _issue_tokens(db, user, response, request)
     audit(db, user.id, "login.success", details={"ip": client_key(request)})
@@ -170,6 +197,7 @@ def logout(response: Response, db: Session = Depends(get_db), lb_refresh: str | 
         sess = db.scalar(select(RefreshSession).where(RefreshSession.token_hash == sha256(lb_refresh)))
         if sess and sess.revoked_at is None:
             sess.revoked_at = utcnow()
+            audit(db, sess.user_id, "logout")
             db.commit()
     response.delete_cookie(REFRESH_COOKIE, path="/api/auth")
     return MessageOut(message="Déconnecté.")
@@ -182,7 +210,7 @@ def forgot_password(body: ForgotIn, db: Session = Depends(get_db)) -> MessageOut
     if user and user.status == "ACTIVE":
         token = _new_email_token(db, user, "reset")
         db.commit()
-        send_email(body.email, *reset_email(f"{get_settings().frontend_url}/reinitialiser?token={token}"))
+        _deliver(body.email, reset_email(f"{get_settings().frontend_url}/reinitialiser?token={token}"), "réinitialisation")
     return MessageOut(message="Si un compte existe pour cette adresse, un lien de réinitialisation a été envoyé.")
 
 

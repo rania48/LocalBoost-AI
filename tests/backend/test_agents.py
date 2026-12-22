@@ -37,7 +37,7 @@ def fake_llm(monkeypatch, *responses):
 
 # --- Agent 1 ---
 async def test_geo_zone_profiles_weighted(real, monkeypatch):
-    async def places(lat, lon, seed):
+    async def places(lat, lon, seed, service_type=""):
         return {"bureaux": [{"name": "Tour A", "lat": 33.586, "lon": -7.632, "distance_m": 100, "tags": {}}] * 3,
                 "enseignement": [{"name": "École B", "lat": 33.59, "lon": -7.63, "distance_m": 900, "tags": {}}]}, "OSM"
     monkeypatch.setattr(gateway, "places_around", places)
@@ -211,10 +211,18 @@ async def test_content_llm_output_validated(monkeypatch):
             "script": "Plan 1 accroche, plan 2 plat", "caption": "Menu midi à Maârif, venez !", "hashtags": ["casablanca", "#maarif", "#tajine"],
             "location_tag": "Dar Tajine", "cta": "Montrez le code", "justification": "Niche bureaux, format Reel performant"}
     days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-    good = {"posts": [{**post, "day": d, "platform": "tiktok" if i % 2 else "instagram"} for i, d in enumerate(days)]}
+    good = {"posts": [{**post, "day": d, "time": "23:59", "caption": f"Légende numéro {i} à Maârif", "platform": "tiktok" if i % 2 else "instagram"}
+                      for i, d in enumerate(days)]}
     fake_llm(monkeypatch, good)
     plan = await content_creator.run(BIZ, NICHES, COLLECTED, "fr")
     assert plan.generator == "llm:gemini" and plan.posts[0].hashtags[0] == "#casablanca"
+    draft = content_creator.rule_based(BIZ, NICHES, COLLECTED, "fr", [])
+    # la structure du brouillon (horaires, plateformes, formats) est rétablie, les textes viennent du LLM
+    assert [p.time for p in plan.posts] == [p.time for p in draft.posts] and plan.posts[3].caption == "Légende numéro 3 à Maârif"
+    repeated = {"posts": [{**post, "day": d, "platform": "tiktok" if i % 2 else "instagram"} for i, d in enumerate(days)]}
+    fake_llm(monkeypatch, repeated)
+    plan = await content_creator.run(BIZ, NICHES, COLLECTED, "fr")
+    assert plan.generator == "regles (sortie LLM invalide)"  # légendes identiques refusées
     with pytest.raises(ValueError):
         PlanOut.model_validate({"posts": good["posts"][:6], "generator": "x"})
 
@@ -240,3 +248,45 @@ async def test_checker_scores_and_instructions(monkeypatch):
 async def test_checker_requires_results():
     with pytest.raises(AgentError, match="aucun résultat"):
         await performance_checker.run([{**p, "result": None} for p in POSTS], "x")
+
+
+async def test_content_small_model_missing_fields_completed_and_labelled(monkeypatch):
+    days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    posts = [{"day": d, "time": "12:00", "platform": "instagram", "format": "Reel", "idea": f"Idée {i} du jour",
+              "hook": f"Accroche {i}", "script": f"Script de la publication {i}", "caption": f"Légende différente {i} à Maârif",
+              "hashtags": ["#maarif"], "location_tag": "Dar Tajine", "cta": "Venez avec le code"} for i, d in enumerate(days)]
+    fake_llm(monkeypatch, {"posts": posts})  # justification absente, un seul hashtag : défauts typiques d'un modèle 3B
+    plan = await content_creator.run(BIZ, NICHES, COLLECTED, "fr")
+    assert plan.generator == "llm:gemini + règles (champs complétés)"
+    assert all(len(p.justification) >= 10 and len(p.hashtags) >= 3 for p in plan.posts)
+    assert plan.posts[2].caption == "Légende différente 2 à Maârif"
+
+
+async def test_content_invented_offer_or_review_replaced(monkeypatch):
+    days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    posts = [{"day": d, "time": "12:00", "platform": "instagram", "format": "Reel", "idea": f"Idée {i} du jour",
+              "hook": f"Accroche {i}", "script": f"Script de la publication {i}", "caption": f"Légende différente {i} à Maârif",
+              "hashtags": ["#maarif", "#tajine", "#casa"], "location_tag": "Dar Tajine", "cta": "Venez avec le code",
+              "justification": "Niche bureaux et occasion"} for i, d in enumerate(days)]
+    posts[1]["caption"] = "Profitez de notre offre spéciale : -20 % cette semaine !"
+    posts[4]["caption"] = "Nos clients nous disent : « le meilleur tajine que j'ai jamais mangé »"
+    fake_llm(monkeypatch, {"posts": posts})
+    plan = await content_creator.run(BIZ, NICHES, {**COLLECTED, "reputation": {}}, "fr")
+    assert "2 textes non sourcés remplacés" in plan.generator
+    assert all("offre spéciale" not in p.caption and "jamais mangé" not in p.caption for p in plan.posts)
+    assert plan.posts[0].caption == "Légende différente 0 à Maârif"
+
+
+async def test_content_light_mode_for_local_model(monkeypatch):
+    days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    monkeypatch.setattr(llm, "configured_providers", lambda: ["ollama"])
+    fake_llm(monkeypatch, {"posts": [{"day": d, "hook": f"Accroche {i}", "caption": f"Légende {i} pour le Maârif à Casablanca",
+                                      "cta": "Venez avec le code de ce post", "hashtags": ["#maarif", "#casablanca", "#tajine"]}
+                                     for i, d in enumerate(days)]})
+    plan = await content_creator.run(BIZ, NICHES, COLLECTED, "fr")
+    draft = content_creator.rule_based(BIZ, NICHES, COLLECTED, "fr", [])
+    assert plan.generator == "llm:gemini + règles (idée, script, justification)"
+    assert plan.posts[0].caption.startswith("Légende 0") and plan.posts[0].script == draft.posts[0].script
+    # arabe avec un modèle local seul : textes arabes relus (règles), sans appel au LLM
+    ar = await content_creator.run(BIZ, NICHES, COLLECTED, "ar")
+    assert ar.generator == "regles (arabe : modèle local insuffisant)" and len({p.promo_code for p in ar.posts}) == 7

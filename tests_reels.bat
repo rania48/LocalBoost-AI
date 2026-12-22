@@ -16,4 +16,4 @@ set PYTHONIOENCODING=utf-8
 call backend\.venv\Scripts\python scripts\test_reel_windows.py %*
 echo.
 echo Synthese : resultats\tests_reels.md   -   Journal brut : logs\
-pause
+if not defined LB_NOPAUSE pause

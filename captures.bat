@@ -39,4 +39,4 @@ echo [4/4] Arret de l'instance de captures...
 taskkill /FI "WINDOWTITLE eq LB-captures-backend*" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq LB-captures-frontend*" /T /F >nul 2>&1
 echo Captures : dossier captures\   -   Journal : logs\playwright_captures_%TS%.txt
-pause
+if not defined LB_NOPAUSE pause

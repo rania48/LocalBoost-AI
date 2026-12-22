@@ -6,6 +6,8 @@ pour Nominatim, résultats mis en cache (30 jours pour la zone), requêtes Overp
 from __future__ import annotations
 
 import asyncio
+import logging
+import re
 import math
 import time
 
@@ -13,8 +15,14 @@ from app.config import get_settings
 from app.connectors.base import ExternalServiceError, cache_get, cache_key, cache_set, request_json
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+                 "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+# Le serveur public principal demande des nouvelles tentatives espacées (backoff exponentiel) quand il est saturé, et
+# une seule requête à la fois par client : les agents Geo-Zone et Competitor passent donc l'un après l'autre.
+_overpass_lock = asyncio.Lock()
+_area_lock = asyncio.Lock()
 
+log = logging.getLogger(__name__)
 _nominatim_lock = asyncio.Lock()
 _last_nominatim = 0.0
 
@@ -87,10 +95,10 @@ async def geocode(address: str, city: str = "") -> dict:
 
 def _overpass_query(lat: float, lon: float, radius: int, filters: list[str]) -> str:
     body = "".join(f"{f}(around:{radius},{lat:.6f},{lon:.6f});" for f in filters)
-    return f"[out:json][timeout:25];({body});out center tags 300;"
+    return f"[out:json][timeout:40];({body});out center tags 800;"
 
 
-def _parse_elements(elements: list[dict], lat: float, lon: float) -> list[dict]:
+def _parse_elements(elements: list[dict], lat: float, lon: float, keep_all_tags: bool = False) -> list[dict]:
     seen, out = set(), []
     for el in elements:
         tags = el.get("tags", {})
@@ -109,34 +117,67 @@ def _parse_elements(elements: list[dict], lat: float, lon: float) -> list[dict]:
             "tags": {k: tags[k] for k in ("amenity", "shop", "office", "tourism", "leisure", "railway", "historic",
                                           "website", "contact:website", "contact:instagram", "contact:facebook",
                                           "opening_hours", "cuisine") if k in tags},
+            **({"_all_tags": tags} if keep_all_tags else {}),
         })
     return sorted(out, key=lambda p: p["distance_m"])
 
 
 async def _overpass(query: str) -> list[dict]:
     last: ExternalServiceError | None = None
-    for url in OVERPASS_URLS:  # serveur alternatif si le serveur principal est saturé
-        try:
-            data = await request_json("Overpass", "POST", url, data={"data": query},
-                                      headers={"User-Agent": get_settings().osm_user_agent}, timeout=30)
-            return data.get("elements", [])
-        except ExternalServiceError as exc:
-            last = exc
-    raise last or ExternalServiceError("Overpass", "aucun serveur disponible")
+    async with _overpass_lock:
+        for i, url in enumerate(OVERPASS_URLS):  # serveur alternatif si le serveur principal reste saturé
+            try:
+                data = await request_json("Overpass", "POST", url, data={"data": query}, retries=4 if i == 0 else 1,
+                                          backoff=2.0, headers={"User-Agent": get_settings().osm_user_agent}, timeout=40)
+                if "elements" not in data:
+                    raise ExternalServiceError("Overpass", (data.get("remark") or "réponse sans données")[:120])
+                return data["elements"]
+            except ExternalServiceError as exc:
+                log.warning("Overpass %s : %s", url, exc.message)
+                last = last if (last and i > 0) else exc  # on garde l'erreur du serveur principal, la plus parlante
+    raise ExternalServiceError("Overpass", f"serveurs indisponibles ou saturés (principal : {last.message if last else 'sans réponse'})")
 
 
-async def places_around(lat: float, lon: float, radius: int = 1000) -> dict[str, list[dict]]:
-    key = cache_key("overpass-zone", round(lat, 4), round(lon, 4), radius)
-    if (hit := cache_get(key)) is not None:
-        return hit
-    filters = [f for fs in PLACE_CATEGORIES.values() for f in fs]
-    elements = await _overpass(_overpass_query(lat, lon, radius, filters))
-    places = _parse_elements(elements, lat, lon)
-    by_cat: dict[str, list[dict]] = {c: [] for c in PLACE_CATEGORIES}
-    for p in places:
-        by_cat[_categorize(p["tags"])].append(p)
-    cache_set(key, "overpass", by_cat, get_settings().cache_zone_days)
-    return by_cat
+_FILTER_RE = re.compile(r'\["([^"]+)"(?:(=|~)"([^"]+)")?\]')
+
+
+def _matches(tags: dict, flt: str) -> bool:
+    """Vrai si les tags OSM satisfont un filtre Overpass simple (« ["k"] », « ["k"="v"] », « ["k"~"regex"] »)."""
+    for key, op, val in _FILTER_RE.findall(flt):
+        if key not in tags:
+            return False
+        if op == "=" and tags[key] != val:
+            return False
+        if op == "~" and not re.search(val, tags[key]):
+            return False
+    return True
+
+
+async def _area(lat: float, lon: float, radius: int, service_type: str) -> dict:
+    """UNE seule requête Overpass pour la zone et les concurrents (le serveur public limite les requêtes par client)."""
+    comp_filters = competitor_filters(service_type)
+    key = cache_key("overpass-area", round(lat, 4), round(lon, 4), radius, comp_filters)
+    async with _area_lock:  # le second agent attend le premier puis lit le cache
+        if (hit := cache_get(key)) is not None:
+            return hit
+        zone_filters = [f for fs in PLACE_CATEGORIES.values() for f in fs]
+        elements = await _overpass(_overpass_query(lat, lon, radius, zone_filters + comp_filters))
+        places = _parse_elements(elements, lat, lon, keep_all_tags=True)
+        by_cat: dict[str, list[dict]] = {c: [] for c in PLACE_CATEGORIES}
+        competitors = []
+        for p in places:
+            tags = p.pop("_all_tags")
+            if any(_matches(tags, f) for f in comp_filters):
+                competitors.append(p)
+            if any(_matches(tags, f) for f in zone_filters):
+                by_cat[_categorize(p["tags"])].append(p)
+        result = {"zone": by_cat, "competitors": competitors}
+        cache_set(key, "overpass", result, get_settings().cache_zone_days)
+        return result
+
+
+async def places_around(lat: float, lon: float, radius: int = 1000, service_type: str = "") -> dict[str, list[dict]]:
+    return (await _area(lat, lon, radius, service_type))["zone"]
 
 
 def _categorize(tags: dict) -> str:
@@ -158,13 +199,6 @@ def _categorize(tags: dict) -> str:
 
 
 async def competitors_around(lat: float, lon: float, service_type: str, radius: int = 1000) -> list[dict]:
-    filters = competitor_filters(service_type)
-    if not filters:
+    if not competitor_filters(service_type):
         return []
-    key = cache_key("overpass-competitors", round(lat, 4), round(lon, 4), radius, filters)
-    if (hit := cache_get(key)) is not None:
-        return hit
-    elements = await _overpass(_overpass_query(lat, lon, radius, filters))
-    result = _parse_elements(elements, lat, lon)
-    cache_set(key, "overpass", result, get_settings().cache_zone_days)
-    return result
+    return (await _area(lat, lon, radius, service_type))["competitors"]

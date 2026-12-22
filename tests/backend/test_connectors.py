@@ -1,4 +1,5 @@
 """Tests des connecteurs avec réponses HTTP simulées (respx) : aucun appel réseau réel."""
+import asyncio
 import httpx
 import pytest
 import respx
@@ -216,3 +217,60 @@ async def test_ollama_down_falls_back_to_gemini(settings, monkeypatch):
         "candidates": [{"content": {"parts": [{"text": '{"ok": 1}'}]}}]}))
     res = await llm.complete_json("s", "u")
     assert res.provider == "gemini"
+
+
+@respx.mock
+async def test_busy_html_response_is_retried_then_explicit(settings):
+    from app.connectors.base import ExternalServiceError, request_json
+    route = respx.get("https://exemple.test/api").mock(side_effect=[
+        httpx.Response(200, text="<html>rate_limited</html>"), httpx.Response(200, json={"ok": 1})])
+    assert await request_json("Test", "GET", "https://exemple.test/api") == {"ok": 1} and route.call_count == 2
+    respx.get("https://exemple.test/b").mock(return_value=httpx.Response(200, text="<html>Dispatcher too busy</html>"))
+    with pytest.raises(ExternalServiceError) as e:
+        await request_json("Test", "GET", "https://exemple.test/b")
+    assert "saturé" in e.value.message
+
+
+@respx.mock
+async def test_zone_and_competitors_share_one_overpass_request(settings):
+    from app.connectors import osm
+    els = [{"type": "node", "id": 1, "lat": 33.5871, "lon": -7.6311, "tags": {"name": "Tour", "office": "company"}},
+           {"type": "node", "id": 2, "lat": 33.5872, "lon": -7.6312, "tags": {"name": "Chez Ali", "amenity": "restaurant"}},
+           {"type": "node", "id": 3, "lat": 33.5873, "lon": -7.6313, "tags": {"name": "Lycée", "amenity": "school"}}]
+    route = respx.post(osm.OVERPASS_URLS[0]).mock(return_value=httpx.Response(200, json={"elements": els}))
+    zone, comp = await asyncio.gather(osm.places_around(33.587, -7.631, service_type="Restaurant marocain"),
+                                      osm.competitors_around(33.587, -7.631, "Restaurant marocain"))
+    assert route.call_count == 1  # une seule requête pour les deux agents
+    assert [c["name"] for c in comp] == ["Chez Ali"]
+    assert [p["name"] for p in zone["bureaux"]] == ["Tour"] and [p["name"] for p in zone["enseignement"]] == ["Lycée"]
+    assert all(not p["name"] == "Chez Ali" for ps in zone.values() for p in ps)
+
+
+@respx.mock
+async def test_groq_rate_limit_waits_then_succeeds(settings, monkeypatch):
+    """HTTP 429 de Groq (quota par minute) : on attend Retry-After au lieu de basculer vers le modèle local lent."""
+    import asyncio
+    waits = []
+
+    async def no_sleep(s):
+        waits.append(s)
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(settings, "groq_api_key", "q")
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    route = respx.post("https://api.groq.com/openai/v1/chat/completions").mock(side_effect=[
+        httpx.Response(429, headers={"retry-after": "7"}),
+        httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": true}'}}]})])
+    res = await llm.complete_json("s", "u")
+    assert res.provider == "groq" and route.call_count == 2 and waits and waits[0] >= 7
+
+
+@respx.mock
+async def test_groq_json_validate_failed_is_retried(settings, monkeypatch):
+    monkeypatch.setattr(settings, "groq_api_key", "q")
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    route = respx.post("https://api.groq.com/openai/v1/chat/completions").mock(side_effect=[
+        httpx.Response(400, json={"error": {"code": "json_validate_failed"}}),
+        httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": true}'}}]})])
+    res = await llm.complete_json("s", "u")
+    assert res.provider == "groq" and route.call_count == 2
+    assert '"temperature": 0.2' in route.calls[1].request.content.decode().replace(":0.2", ": 0.2")

@@ -25,10 +25,10 @@ async def geocode(address: str, city: str) -> dict:
     return await osm.geocode(address, city)
 
 
-async def places_around(lat: float, lon: float, seed: str) -> tuple[dict, str]:
+async def places_around(lat: float, lon: float, seed: str, service_type: str = "") -> tuple[dict, str]:
     if is_demo():
         return demo.places_around(lat, lon, seed), demo.DEMO_SOURCE
-    return await osm.places_around(lat, lon), "OpenStreetMap (Overpass API)"
+    return await osm.places_around(lat, lon, service_type=service_type), "OpenStreetMap (Overpass API)"
 
 
 async def competitors_around(lat: float, lon: float, service_type: str, seed: str) -> tuple[list[dict], str]:
@@ -86,3 +86,10 @@ async def instagram_stats(access_token: str | None, ig_user_id: str | None, seed
     age, city = await asyncio.gather(instagram.get_follower_demographics(access_token, uid, "age"),
                                      instagram.get_follower_demographics(access_token, uid, "city"))
     return {"profile": profile, "media": media, "demographics": {"age": age, "city": city}, "demo": False}
+
+
+async def prefetch_area(lat: float, lon: float, service_type: str) -> None:
+    """Pré-collecte OpenStreetMap dès l'enregistrement de la fiche (mode réel) : l'analyse trouvera la zone en cache."""
+    if not is_demo():
+        await osm.competitors_around(lat, lon, service_type) if osm.competitor_filters(service_type) \
+            else await osm.places_around(lat, lon, service_type=service_type)

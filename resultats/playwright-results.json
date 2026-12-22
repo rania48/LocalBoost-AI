@@ -1,12 +1,12 @@
 {
   "config": {
     "argv": [
-      "/opt/node22/bin/node",
-      "/home/claude/localboost/frontend/node_modules/.bin/playwright",
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\frontend\\node_modules\\@playwright\\test\\cli.js",
       "test"
     ],
-    "configFile": "/home/claude/localboost/frontend/playwright.config.js",
-    "rootDir": "/home/claude/localboost/tests/e2e",
+    "configFile": "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\frontend\\playwright.config.js",
+    "rootDir": "C:/Users/Rania/Desktop/LocalBoost_AI/tests/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "/home/claude/localboost/frontend/test-results",
+        "outputDir": "C:/Users/Rania/Desktop/LocalBoost_AI/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "",
         "name": "",
-        "testDir": "/home/claude/localboost/tests/e2e",
+        "testDir": "C:/Users/Rania/Desktop/LocalBoost_AI/tests/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -42,15 +42,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "/home/claude/localboost/frontend/test-results",
+        "outputDir": "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\frontend\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "",
-        "testDir": "/home/claude/localboost/tests/e2e",
-        "snapshotDir": "/home/claude/localboost/tests/e2e",
+        "testDir": "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\tests\\e2e",
+        "snapshotDir": "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\tests\\e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 120000,
@@ -61,9 +61,7 @@
             "height": 1080
           },
           "locale": "fr-FR",
-          "launchOptions": {
-            "executablePath": "/usr/bin/google-chrome"
-          },
+          "launchOptions": {},
           "permissions": [
             "clipboard-read",
             "clipboard-write"
@@ -84,7 +82,7 @@
       [
         "json",
         {
-          "outputFile": "/home/claude/localboost/resultats/playwright-results.json"
+          "outputFile": "C:\\Users\\Rania\\Desktop\\LocalBoost_AI\\resultats\\playwright-results.json"
         }
       ]
     ],
@@ -113,7 +111,7 @@
           "tags": [],
           "tests": [
             {
-              "timeout": 300000,
+              "timeout": 10800000,
               "annotations": [],
               "expectedStatus": "passed",
               "projectId": "",
@@ -123,7 +121,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 39756,
+                  "duration": 685023,
                   "errors": [],
                   "stdout": [],
                   "stderr": [
@@ -132,7 +130,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-21T12:10:23.716Z",
+                  "startTime": "2026-12-21T22:32:25.735Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -150,8 +148,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-21T12:10:23.274Z",
-    "duration": 40595.071,
+    "startTime": "2026-12-21T22:32:23.824Z",
+    "duration": 688446.126,
     "expected": 1,
     "skipped": 0,
     "unexpected": 0,

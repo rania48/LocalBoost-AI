@@ -1,10 +1,12 @@
 """Routes métier : commerces, Instagram, analyses, niches, plannings, résultats, bilans, export PDF."""
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import timedelta
 
 import jwt
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,9 +22,11 @@ from app.schemas.api import (AnalysisCreate, BusinessCreate, BusinessOut, Busine
                              PostResultIn, RegenerateIn)
 from app.security import encrypt
 from app.services import analysis as svc
+from app.services import email as email_service
 from app.services.audit import audit
 from app.services.pdf import plan_pdf
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
@@ -32,9 +36,10 @@ def public_config() -> dict:
     s = get_settings()
     return {"mode": s.mode, "demo_label": "Données de démonstration" if s.is_demo else None,
             "instagram_configured": instagram.is_configured(), "llm_providers": llm.configured_providers(),
-            "llm_primary": (llm.configured_providers() or [None])[0],
+            "llm_primary": (llm.configured_providers() or [None])[0], "llm_order": s.llm_providers,
             "llm_models": {"gemini": s.gemini_model, "groq": s.groq_model, "ollama": s.ollama_model or None},
-            "tavily_configured": bool(s.tavily_api_key), "analyses_per_day": s.analyses_per_business_per_day}
+            "tavily_configured": bool(s.tavily_api_key), "analyses_per_day": s.analyses_per_business_per_day,
+            "email_delivery": email_service.delivery_mode()}
 
 
 @router.get("/dev/outbox", tags=["Système"])
@@ -62,13 +67,33 @@ def list_businesses(user: User = Depends(current_user), db: Session = Depends(ge
 
 
 @router.post("/businesses", response_model=BusinessOut, status_code=201, tags=["Commerces"])
-def create_business(body: BusinessCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def create_business(body: BusinessCreate, tasks: BackgroundTasks, user: User = Depends(current_user), db: Session = Depends(get_db)):
     b = Business(user_id=user.id, **body.model_dump())
     db.add(b)
     db.flush()
     audit(db, user.id, "business.created", target=b.id)
     db.commit()
+    tasks.add_task(_prefetch, b.id)
     return _business_out(db, b)
+
+
+async def _prefetch(business_id: str) -> None:
+    """Tâche de fond : géolocalise la fiche et pré-collecte la zone (mode réel). Une panne ici n'a aucun effet visible :
+    l'analyse refera simplement la collecte et affichera l'erreur s'il y en a une."""
+    from app.database import SessionLocal
+    try:
+        with SessionLocal() as db:
+            b = db.get(Business, business_id)
+            if b is None:
+                return
+            if b.lat is None:
+                geo = await gateway.geocode(b.address, b.city)
+                b.lat, b.lon, b.geocode_source = geo["lat"], geo["lon"], "demo" if get_settings().is_demo else "nominatim"
+                db.commit()
+            lat, lon, service = b.lat, b.lon, b.service_type
+        await gateway.prefetch_area(lat, lon, service)
+    except Exception as exc:  # noqa: BLE001
+        log.info("pré-collecte non réalisée pour %s : %s", business_id, exc)
 
 
 @router.get("/businesses/{business_id}", response_model=BusinessOut, tags=["Commerces"])
@@ -77,7 +102,8 @@ def get_business(business_id: str, user: User = Depends(current_user), db: Sessi
 
 
 @router.put("/businesses/{business_id}", response_model=BusinessOut, tags=["Commerces"])
-def update_business(business_id: str, body: BusinessUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def update_business(business_id: str, body: BusinessUpdate, tasks: BackgroundTasks, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
     b = owned_business(db, user, business_id)
     changes = body.model_dump(exclude_unset=True)
     if {"address", "city"} & changes.keys():
@@ -85,6 +111,8 @@ def update_business(business_id: str, body: BusinessUpdate, user: User = Depends
     for k, v in changes.items():
         setattr(b, k, v)
     db.commit()
+    if {"address", "city", "service_type"} & changes.keys():
+        tasks.add_task(_prefetch, b.id)
     return _business_out(db, b)
 
 

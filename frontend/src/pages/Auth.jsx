@@ -13,7 +13,7 @@ function DemoOutbox({ email }) {
   const cfg = useConfig()
   const [mail, setMail] = useState(null)
   useEffect(() => {
-    if (!email || cfg?.mode !== 'demo') return
+    if (!email || cfg?.mode !== 'demo' || cfg?.email_delivery !== 'demo_outbox') return
     request(`/api/dev/outbox?email=${encodeURIComponent(email)}`).then((m) => setMail(m.at(-1) || null)).catch(() => {})
   }, [email, cfg])
   if (!mail) return null
@@ -26,6 +26,11 @@ function DemoOutbox({ email }) {
   )
 }
 
+// Dernière adresse saisie sur cet appareil : préremplit la connexion (le lien de confirmation s'ouvre souvent dans un autre onglet).
+const LAST_EMAIL = 'lb_last_email'
+function rememberEmail(email) { try { localStorage.setItem(LAST_EMAIL, email.trim()) } catch { /* stockage indisponible */ } }
+function lastEmail() { try { return localStorage.getItem(LAST_EMAIL) || '' } catch { return '' } }
+
 export function Register() {
   const [form, setForm] = useState({ email: '', password: '', confirm: '' })
   const [sent, setSent] = useState(false)
@@ -36,7 +41,7 @@ export function Register() {
     if (form.password.length < 12) return setErr('Le mot de passe doit contenir au moins 12 caractères.')
     if (form.password !== form.confirm) return setErr('Les deux mots de passe ne correspondent pas.')
     setLoading(true)
-    try { await auth.register(form.email, form.password); setSent(true) } catch (ex) { setErr(ex.message) } finally { setLoading(false) }
+    try { await auth.register(form.email, form.password); rememberEmail(form.email); setSent(true) } catch (ex) { setErr(ex.message) } finally { setLoading(false) }
   }
   if (sent) {
     return (
@@ -84,12 +89,12 @@ export function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ email: lastEmail(), password: '' })
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setLoading(true)
-    try { await login(form.email, form.password); navigate(location.state?.from || '/app') } catch (ex) { setErr(ex.message) } finally { setLoading(false) }
+    try { await login(form.email, form.password); rememberEmail(form.email); navigate(location.state?.from || '/app') } catch (ex) { setErr(ex.message) } finally { setLoading(false) }
   }
   return (
     <AuthCard title="Connexion" footer={<>Pas encore de compte ? <Link to="/inscription">Créer un compte</Link></>}>
@@ -105,12 +110,12 @@ export function Login() {
 }
 
 export function Forgot() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(lastEmail())
   const [sent, setSent] = useState(false)
   const toast = useToast()
   const submit = async (e) => {
     e.preventDefault()
-    try { await auth.forgot(email); setSent(true) } catch (ex) { toast(ex.message, 'error') }
+    try { await auth.forgot(email); rememberEmail(email); setSent(true) } catch (ex) { toast(ex.message, 'error') }
   }
   return (
     <AuthCard title="Mot de passe oublié" footer={<Link to="/connexion">Retour à la connexion</Link>}>

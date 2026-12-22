@@ -16,6 +16,9 @@ from app.config import get_settings
 from app.database import init_db
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
+# Les bibliothèques HTTP journalisent les URL complètes : ramenées au niveau WARNING pour ne rien exposer.
+for _noisy in ("httpx", "httpx2", "httpcore", "httpcore2", "urllib3"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 
 
 @asynccontextmanager

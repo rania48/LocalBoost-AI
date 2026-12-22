@@ -15,3 +15,19 @@ Chaque agent reçoit et renvoie des objets validés par Pydantic (`backend/app/s
 | Performance Checker | publications + résultats saisis | ReviewOut | refuse sans résultat saisi ; score = clients × 10 + engagement |
 
 JSON invalide renvoyé par le LLM : une nouvelle tentative avec le message d'erreur, puis erreur explicite (`AgentError`) ou méthode par règles signalée (`generator = "regles (sortie LLM invalide)"`).
+
+## Contrôles ajoutés après les tests réels
+
+| Contrôle | Où | Effet |
+| --- | --- | --- |
+| Niches issues des publics observés | `audience_discovery.py` | une niche doit correspondre à un profil de `publics_candidats` (Geo-Zone) ; niche événementielle ou deux niches du même public refusées |
+| Promesses et témoignages non sourcés | `content_creator.py` (`unsupported_claim`) | réduction, offre, gratuité ou citation de client absente des données → texte remplacé par les règles, méthode « + règles (n texte non sourcé remplacé) » |
+| Complétion des champs | `llm_structured(..., repair=…)` | champ oublié par le LLM complété à partir du brouillon par règles, puis revalidation Pydantic |
+| Appel à l'action | `content_creator.py` | chaque CTA mentionne le code promo |
+| Plateforme et heure | `PostItem` (validateurs) | « IG », « Instagram Reel », « 9h » normalisés ; valeur invalide refusée |
+
+## Métadonnées d'exécution (graphe)
+
+Chaque nœud enregistre `{status, duration_s, method, summary, demo, error}` ; l'analyse expose aussi `parallelism`
+(`parallel`, `gain_s`, `start_spread_s`, `wall_s`, `sum_s`). Le flux hebdomadaire enchaîne `results_collector` →
+`performance_checker` → `content_creator` → `validate` et renvoie les mêmes métadonnées par étape.

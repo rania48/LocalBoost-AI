@@ -47,7 +47,7 @@ async def run(business: BusinessIn) -> ZoneOut:
     if business.lat is None or business.lon is None:
         raise AgentError(AGENT, "commerce non géolocalisé")
     try:
-        by_cat, source = await gateway.places_around(business.lat, business.lon, business.id or business.name)
+        by_cat, source = await gateway.places_around(business.lat, business.lon, business.id or business.name, business.service_type)
     except ExternalServiceError as exc:
         raise AgentError(AGENT, exc.message)
     places = [Place(name=p.get("name") or "(sans nom)", category=cat, lat=p["lat"], lon=p["lon"], distance_m=p["distance_m"])

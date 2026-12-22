@@ -63,20 +63,32 @@ async def _groq(system: str, user: str) -> str:
     s = get_settings()
     if not s.groq_api_key:
         raise NotConfiguredError("Groq", "clé absente")
-    data = await request_json("Groq", "POST", "https://api.groq.com/openai/v1/chat/completions", retries=0, timeout=60,
-                              headers={"Authorization": f"Bearer {s.groq_api_key}"}, json={
-                                  "model": s.groq_model, "temperature": 0.6, "response_format": {"type": "json_object"},
-                                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
-    return data["choices"][0]["message"]["content"]
+    last: ExternalServiceError | None = None
+    # Groq répond HTTP 400 (json_validate_failed) quand le modèle produit un JSON mal formé en mode json_object :
+    # une seconde génération, plus déterministe, suffit presque toujours ; sinon on passe au fournisseur suivant.
+    for temperature in (0.6, 0.2):
+        try:
+            # 2 nouvelles tentatives : l'offre gratuite limite les jetons par minute (HTTP 429 avec Retry-After).
+            data = await request_json("Groq", "POST", "https://api.groq.com/openai/v1/chat/completions", retries=2, backoff=4.0,
+                                      timeout=60, headers={"Authorization": f"Bearer {s.groq_api_key}"}, json={
+                                          "model": s.groq_model, "temperature": temperature, "response_format": {"type": "json_object"},
+                                          "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+            return data["choices"][0]["message"]["content"]
+        except ExternalServiceError as exc:
+            last = exc
+            if "HTTP 400" not in exc.message:
+                raise
+            log.warning("Groq : JSON refusé par le serveur (HTTP 400), nouvelle génération")
+    raise last
 
 
 async def _ollama(system: str, user: str) -> str:
     s = get_settings()
     if not s.ollama_model:
         raise NotConfiguredError("Ollama", "OLLAMA_MODEL absent")
-    data = await request_json("Ollama", "POST", f"{s.ollama_url.rstrip('/')}/api/chat", retries=0, timeout=s.ollama_timeout_s, json={
+    data = await request_json("Ollama", "POST", f"{s.ollama_url.rstrip('/')}/api/chat", retries=1, backoff=3.0, retry_on_timeout=False, timeout=s.ollama_timeout_s, json={
         "model": s.ollama_model, "stream": False, "format": "json", "keep_alive": "15m",
-        "options": {"temperature": 0.6, "num_ctx": s.ollama_num_ctx},
+        "options": {"temperature": 0.6, "num_ctx": s.ollama_num_ctx, "num_predict": s.ollama_num_predict},
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
     return data["message"]["content"]
 

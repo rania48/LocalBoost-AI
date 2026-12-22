@@ -1,19 +1,19 @@
 {
-  "date": "2026-12-19T16:41:25",
+  "date": "2026-12-21T12:13:06",
   "mode": "demo",
   "resultats": [
     {
       "commerce": "Dar Tajine (fictif)",
       "type": "Restaurant marocain",
       "statut": "done",
-      "duree_serveur_s": 0.04,
+      "duree_serveur_s": 0.03,
       "duree_mesuree_client_s": 0.54,
       "parallele": true,
-      "lieux_zone": 16,
+      "lieux_zone": 12,
       "concurrents": 4,
       "niches": [
-        "Employés de bureau, pause déjeuner 12h-14h (64)",
-        "Étudiants et lycéens, après les cours, 16h-19h (53)"
+        "Employés de bureau, pause déjeuner 12h-14h (61)",
+        "Étudiants et lycéens, après les cours, 16h-19h (49)"
       ],
       "publications": 7,
       "codes_uniques": true,
@@ -21,7 +21,7 @@
         "instagram",
         "tiktok"
       ],
-      "pdf_octets": 50223,
+      "pdf_octets": 50220,
       "erreurs": [],
       "sources": [
         "Démonstration (données fictives)"
@@ -32,13 +32,13 @@
       "type": "Salon de beauté",
       "statut": "done",
       "duree_serveur_s": 0.03,
-      "duree_mesuree_client_s": 0.53,
+      "duree_mesuree_client_s": 0.54,
       "parallele": true,
-      "lieux_zone": 12,
+      "lieux_zone": 10,
       "concurrents": 3,
       "niches": [
-        "Touristes et voyageurs d'affaires, fin d'après-midi et soirée (53)",
-        "Étudiants et lycéens, après les cours, 16h-19h (53)"
+        "Employés de bureau, pause déjeuner 12h-14h (53)",
+        "Familles et clients des commerces voisins, week-end et vendredi (48)"
       ],
       "publications": 7,
       "codes_uniques": true,
@@ -46,7 +46,7 @@
         "instagram",
         "tiktok"
       ],
-      "pdf_octets": 50065,
+      "pdf_octets": 50149,
       "erreurs": [],
       "sources": [
         "Démonstration (données fictives)"
@@ -59,11 +59,11 @@
       "duree_serveur_s": 0.03,
       "duree_mesuree_client_s": 0.54,
       "parallele": true,
-      "lieux_zone": 10,
+      "lieux_zone": 13,
       "concurrents": 2,
       "niches": [
-        "Étudiants et lycéens, après les cours, 16h-19h (60)",
-        "Sportifs et jeunes actifs, début de soirée 18h-21h (51)"
+        "Étudiants et lycéens, après les cours, 16h-19h (53)",
+        "Employés de bureau, pause déjeuner 12h-14h (52)"
       ],
       "publications": 7,
       "codes_uniques": true,
@@ -71,7 +71,7 @@
         "instagram",
         "tiktok"
       ],
-      "pdf_octets": 50212,
+      "pdf_octets": 50204,
       "erreurs": [],
       "sources": [
         "Démonstration (données fictives)"

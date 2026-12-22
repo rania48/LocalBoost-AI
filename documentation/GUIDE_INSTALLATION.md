@@ -39,28 +39,69 @@ Le fichier `.env` reste sur la machine : il est exclu du livrable et du dépôt.
 | --- | --- | --- | --- |
 | `LOCALBOOST_MODE` | `demo` (données fictives signalées) ou `real` (services réels) | — | oui |
 | `JWT_SECRET`, `ENCRYPTION_KEY`, `EMAIL_HASH_KEY` | secrets locaux | générés par `installer.bat` (`scripts/generate_secrets.py`) | oui |
-| `LLM_PROVIDER_ORDER` | ordre de bascule, le premier est le fournisseur principal (ex. `ollama,gemini,groq`) | — | non (défaut `gemini,groq,ollama`) |
-| `OLLAMA_MODEL` | modèle local, ex. `llama3:latest` | `ollama list` | non |
-| `OLLAMA_URL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX` | adresse, délai maximal (s), contexte | — | non |
+| `LLM_PROVIDER_ORDER` | ordre de bascule, le premier configuré est le fournisseur principal | — | non (retenu par le groupe : `groq,gemini,ollama`) |
+| `OLLAMA_MODEL` | modèle local ; `qwen2.5:3b` conseillé sur 8 Go de RAM | `ollama pull qwen2.5:3b` puis `ollama list` | non |
+| `OLLAMA_URL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`, `OLLAMA_NUM_PREDICT` | adresse, délai maximal (s), contexte, jetons générés au plus | `…`, `600`, `4096`, `2500` | non |
+| `OLLAMA_ARABIC` | arabe quand Ollama est le seul LLM : `regles` (textes relus) ou `llm` | — | non (défaut `regles`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | LLM Gemini (offre gratuite) | aistudio.google.com → « Get API key » | non |
 | `GROQ_API_KEY`, `GROQ_MODEL` | LLM Groq (offre gratuite) | console.groq.com → « API Keys » | non |
 | `TAVILY_API_KEY` | recherche web (agents Reputation et Trend) | app.tavily.com (1 000 recherches/mois gratuites) | non |
 | `OSM_USER_AGENT` | identification exigée par la politique d'usage de Nominatim | mettre une adresse de contact du groupe | oui en mode réel |
 | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | API Instagram officielle (lecture seule) | developers.facebook.com, application en mode développement | non |
-| `SMTP_*` | envoi réel des e-mails ; vide = boîte d'envoi de démonstration (mode démo) ou console du backend | — | non |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | envoi réel des e-mails de confirmation et de réinitialisation | voir « E-mails avec Gmail » | **oui en mode réel** (vide en démo = boîte d'envoi de démonstration, aucun e-mail réel) |
 
 Sans aucun LLM joignable, les agents utilisent leurs règles ; la méthode réellement utilisée est affichée sur chaque agent, niche et planning.
 
 Avertissement : sur l'offre gratuite de Gemini, Google peut utiliser les contenus envoyés pour améliorer ses produits. LocalBoost n'envoie que des données publiques sur le commerce et son quartier, jamais de données personnelles de clients. Ollama traite tout en local.
 
-### Utiliser Ollama comme fournisseur principal
+### Configuration retenue : Groq principal, Gemini alternative, Ollama secours
 
 ```
-OLLAMA_MODEL=llama3:latest
-LLM_PROVIDER_ORDER=ollama,gemini,groq
+LLM_PROVIDER_ORDER=groq,gemini,ollama
+GROQ_API_KEY=...            (console.groq.com, gratuit)
+GEMINI_API_KEY=...          (facultatif)
+OLLAMA_MODEL=qwen2.5:3b
+OLLAMA_NUM_CTX=4096
+OLLAMA_NUM_PREDICT=2500
+OLLAMA_TIMEOUT=600
+OLLAMA_ARABIC=regles
 ```
 
-Ollama doit être lancé (icône près de l'horloge sous Windows). Sur un processeur sans carte graphique dédiée, une génération de planning peut prendre plusieurs minutes : `OLLAMA_TIMEOUT=600` laisse 10 minutes par appel.
+Les fournisseurs sans clé sont ignorés : sans clé Groq ni Gemini, Ollama devient le fournisseur principal. Mesures sur le PC
+du groupe (Core i7, 8 Go, sans GPU) : `llama3` 0,23 jeton/s (inutilisable), `qwen2.5:3b` environ 12 jetons/s, soit
+40 à 150 s par agent LLM. `installer_modele_ollama.bat` télécharge qwen2.5:3b ; `diagnostic_ollama.bat` mesure la vitesse.
+Ollama doit être lancé (icône près de l'horloge sous Windows). Les clés du fichier `.env` sont prioritaires sur les
+variables d'environnement Windows.
+
+### E-mails avec Gmail (SMTP)
+
+1. Activer la validation en deux étapes du compte Google : https://myaccount.google.com/security
+2. Créer un mot de passe d'application : https://myaccount.google.com/apppasswords (nom : « LocalBoost AI »). Google
+   affiche 16 lettres ; elles ne servent qu'à cette application et se révoquent depuis la même page.
+3. Dans `.env` :
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=adresse@gmail.com
+   SMTP_PASSWORD=les16lettres
+   SMTP_FROM=adresse@gmail.com
+   ```
+   (port 465 accepté aussi : SSL direct). Les espaces du mot de passe d'application sont retirés automatiquement.
+4. Double-cliquer sur `test_email.bat` : un message de test part vers `SMTP_USER` ; le résultat (sans secret) est dans
+   `logs\test_smtp.txt`.
+5. Redémarrer le backend (`demarrer.bat`). L'écran Paramètres affiche « E-mails : Envoi réel par SMTP ».
+
+Comportement : SMTP renseigné → envoi réel dans les deux modes. Mode réel sans SMTP → l'inscription répond
+« L'envoi d'e-mails n'est pas configuré » (aucun faux succès). Mode démo sans SMTP → boîte d'envoi de démonstration
+signalée à l'écran. Les journaux ne contiennent jamais le lien, le jeton, le mot de passe SMTP ni l'adresse complète.
+Gmail limite l'envoi à environ 500 messages par jour, largement suffisant pour le PFA.
+
+### Renouveler les secrets internes
+
+Fermer la fenêtre du backend, puis double-cliquer sur `rotation_secrets.bat`. `JWT_SECRET`, `ENCRYPTION_KEY` et
+`EMAIL_HASH_KEY` sont régénérés ; les e-mails et jetons chiffrés en base sont rechiffrés et les index d'e-mail recalculés
+dans une seule transaction (aucune donnée perdue) ; toutes les sessions sont fermées. Les clés de services (Groq, Tavily,
+Gmail) se renouvellent sur le site de chaque fournisseur.
 
 ### Compte Instagram de test
 

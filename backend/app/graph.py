@@ -82,7 +82,8 @@ def method_of(name: str, result: Any) -> str:
         gen = result[0].get("generator")
     if gen:
         if gen.startswith("llm:"):
-            return {"gemini": "LLM Gemini", "groq": "LLM Groq", "ollama": "LLM Ollama"}.get(gen[4:], gen)
+            prov, _, rest = gen[4:].partition(" ")
+            return {"gemini": "LLM Gemini", "groq": "LLM Groq", "ollama": "LLM Ollama"}.get(prov, prov) + (f" {rest}" if rest else "")
         return "règles" + gen[len("regles"):] if gen.startswith("regles") else gen
     return FIXED_METHOD.get(name, "règles")
 
@@ -340,8 +341,12 @@ def parallelism_proof(timings: dict) -> dict:
     spans = [timings[n] for n in COLLECTORS if n in timings]
     if len(spans) < 2:
         return {"parallel": False, "overlap_s": 0}
-    latest_start, earliest_end = max(s["start"] for s in spans), min(s["end"] for s in spans)
-    return {"parallel": latest_start < earliest_end or max(s["start"] for s in spans) - min(s["start"] for s in spans) < 0.05,
+    wall = max(s["end"] for s in spans) - min(s["start"] for s in spans)
+    total = sum(s["end"] - s["start"] for s in spans)
+    spread = max(s["start"] for s in spans) - min(s["start"] for s in spans)
+    # Parallèle si la durée cumulée des branches dépasse la durée réelle (les branches se sont chevauchées),
+    # ou si toutes sont parties ensemble (branches trop courtes pour se chevaucher de façon mesurable).
+    return {"parallel": total > wall * 1.05 or spread < 0.05, "gain_s": round(max(0.0, total - wall), 3),
             "start_spread_s": round(max(s["start"] for s in spans) - min(s["start"] for s in spans), 3),
             "wall_s": round(max(s["end"] for s in spans) - min(s["start"] for s in spans), 3),
             "sum_s": round(sum(s["end"] - s["start"] for s in spans), 3)}

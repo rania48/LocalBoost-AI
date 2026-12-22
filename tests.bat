@@ -20,4 +20,4 @@ if errorlevel 1 (
   cd ..
 )
 echo Sorties brutes : logs\pytest_%TS%.txt
-pause
+if not defined LB_NOPAUSE pause

@@ -192,6 +192,20 @@ class PostItem(BaseModel):
             raise ValueError(f"jour invalide : {v}")
         return v
 
+    @field_validator("platform", mode="before")
+    @classmethod
+    def normalize_platform(cls, v: object) -> object:
+        # « Instagram », « TikTok », « Instagram Reel »… : variantes fréquentes des petits modèles, ramenées à la valeur attendue
+        t = str(v).strip().lower().replace(" ", "")
+        return "tiktok" if "tiktok" in t else "instagram" if ("instagram" in t or t == "ig") else v
+
+    @field_validator("time", mode="before")
+    @classmethod
+    def normalize_time(cls, v: object) -> object:
+        import re
+        m = re.fullmatch(r"\s*(\d{1,2})\s*[:hH]\s*(\d{2})?\s*", str(v))
+        return f"{int(m.group(1)):02d}:{m.group(2) or '00'}" if m else v
+
     @field_validator("hashtags")
     @classmethod
     def normalize_tags(cls, v: list[str]) -> list[str]:

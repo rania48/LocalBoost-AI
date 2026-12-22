@@ -35,3 +35,7 @@ LocalBoost_AI_PFA.zip
 logs/
 _a_supprimer/
 _sync/
+.env.*
+!.env.example
+desktop.ini
+*.zip

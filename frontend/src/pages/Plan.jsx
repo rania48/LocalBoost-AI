@@ -5,7 +5,10 @@ import { api } from '../services/api.js'
 
 export function methodLabel(gen) {
   if (!gen) return '—'
-  if (gen.startsWith('llm:')) return `LLM ${{ gemini: 'Gemini', groq: 'Groq', ollama: 'Ollama' }[gen.slice(4)] || gen.slice(4)}`
+  if (gen.startsWith('llm:')) {
+    const [prov, ...rest] = gen.slice(4).split(' ')
+    return `LLM ${{ gemini: 'Gemini', groq: 'Groq', ollama: 'Ollama' }[prov] || prov}${rest.length ? ` ${rest.join(' ')}` : ''}`
+  }
   return gen.startsWith('regles') ? `règles${gen.slice(6)}` : gen
 }
 

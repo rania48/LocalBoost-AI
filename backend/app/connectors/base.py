@@ -52,7 +52,8 @@ def cache_set(key: str, source: str, payload: Any, ttl_days: float) -> None:
         db.commit()
 
 
-async def request_json(service: str, method: str, url: str, *, retries: int = 1, **kwargs) -> Any:
+async def request_json(service: str, method: str, url: str, *, retries: int = 1, backoff: float = 1.5,
+                       retry_on_timeout: bool = True, **kwargs) -> Any:
     """Appel HTTP avec délai d'attente, une nouvelle tentative sur erreur réseau ou 5xx/429, erreurs explicites."""
     timeout = kwargs.pop("timeout", get_settings().external_timeout_s)
     last: Exception | None = None
@@ -61,19 +62,37 @@ async def request_json(service: str, method: str, url: str, *, retries: int = 1,
             async with httpx.AsyncClient(timeout=timeout) as client:
                 resp = await client.request(method, url, **kwargs)
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
-                await asyncio.sleep(1.5 * (attempt + 1))
+                wait = backoff * (2 ** attempt)  # backoff exponentiel : 1,5 s, 3 s, 6 s…
+                if resp.status_code == 429:  # quota par minute (Groq, Gemini) : on respecte Retry-After, plafonné à 30 s
+                    try:
+                        wait = max(wait, min(float(resp.headers.get("retry-after", wait)), 30.0))
+                    except ValueError:
+                        pass
+                log.info("%s : HTTP %s, nouvelle tentative dans %.1f s", service, resp.status_code, wait)
+                await asyncio.sleep(wait)
                 continue
             if resp.status_code >= 400:
-                raise ExternalServiceError(service, f"réponse HTTP {resp.status_code}")
-            return resp.json()
+                hint = " (quota du fournisseur atteint)" if resp.status_code == 429 else ""
+                raise ExternalServiceError(service, f"réponse HTTP {resp.status_code}{hint}")
+            try:
+                return resp.json()
+            except ValueError:
+                # Serveur saturé qui renvoie une page HTML (fréquent avec Overpass) : on retente comme une erreur 5xx
+                snippet = " ".join(resp.text[:160].split())
+                log.warning("%s : réponse non JSON (HTTP %s) : %s", service, resp.status_code, snippet)
+                if attempt < retries:
+                    await asyncio.sleep(backoff * (2 ** attempt))
+                    continue
+                busy = any(w in resp.text.lower() for w in ("rate_limited", "too many", "timeout", "busy", "dispatcher"))
+                raise ExternalServiceError(service, "serveur saturé, réessayez plus tard" if busy else "réponse illisible (JSON invalide)")
         except httpx.TimeoutException as exc:
             last = exc
             msg = "délai d'attente dépassé"
+            if not retry_on_timeout:
+                break
         except httpx.HTTPError as exc:
             last = exc
             msg = f"erreur réseau ({exc.__class__.__name__})"
-        except ValueError:
-            raise ExternalServiceError(service, "réponse illisible (JSON invalide)")
         if attempt < retries:
             await asyncio.sleep(1.0)
     log.warning("%s indisponible : %s", service, last)

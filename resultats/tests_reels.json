@@ -1,0 +1,492 @@
+{
+  "execution": {
+    "date": "2026-12-22T10:32:25",
+    "machine": "Windows 11",
+    "python": "3.12.6",
+    "ordre_llm": "groq,gemini,ollama",
+    "mode_env": "demo"
+  },
+  "services": [
+    {
+      "service": "Nominatim (géocodage)",
+      "statut": "OK",
+      "duree_s": 1.61,
+      "detail": "33.58741, -7.64179"
+    },
+    {
+      "service": "Overpass (lieux à 1 km)",
+      "statut": "ÉCHEC",
+      "duree_s": 120.34,
+      "detail": "ExternalServiceError: serveurs indisponibles ou saturés (principal : réponse HTTP 502)"
+    },
+    {
+      "service": "Overpass (concurrents)",
+      "statut": "ÉCHEC",
+      "duree_s": 98.6,
+      "detail": "ExternalServiceError: serveurs indisponibles ou saturés (principal : réponse HTTP 502)"
+    },
+    {
+      "service": "AlAdhan (calendrier hégirien)",
+      "statut": "OK",
+      "duree_s": 1.0,
+      "detail": "31 jours reçus"
+    },
+    {
+      "service": "Tavily (recherche web)",
+      "statut": "OK",
+      "duree_s": 1.65,
+      "detail": "3 résultats"
+    },
+    {
+      "service": "Gemini (gemini-3.6-flash)",
+      "statut": "non configuré",
+      "duree_s": null,
+      "detail": "clé absente dans .env"
+    },
+    {
+      "service": "Groq (openai/gpt-oss-120b)",
+      "statut": "OK",
+      "duree_s": 1.35,
+      "detail": "{\"ok\":true,\"langue\":\"fr\"}"
+    },
+    {
+      "service": "Ollama (serveur local)",
+      "statut": "OK",
+      "duree_s": 1.14,
+      "detail": "qwen2.5:3b, nomic-embed-text:latest, llama3:latest"
+    },
+    {
+      "service": "Instagram (API officielle)",
+      "statut": "non configuré",
+      "duree_s": null,
+      "detail": "INSTAGRAM_APP_ID / SECRET / REDIRECT_URI absents"
+    }
+  ],
+  "ollama": [
+    {
+      "modele": "qwen2.5:3b",
+      "etapes": [
+        {
+          "agent": "Audience Discovery",
+          "duree_s": 67.47,
+          "erreur": null,
+          "methode": "llm:ollama",
+          "niches": [
+            "Professionnels du quartier, heures de travail 12h-14h (85)",
+            "Enseignants de Casablanca, heures de travail 12h-14h (70)"
+          ]
+        },
+        {
+          "agent": "Content Creator (FR)",
+          "duree_s": 163.59,
+          "erreur": null,
+          "methode": "llm:ollama + règles (idée, script, justification)",
+          "qualite": {
+            "criteres": {
+              "7_jours_distincts": true,
+              "instagram_et_tiktok": true,
+              "legendes_differentes": true,
+              "hashtags_3_a_15": true,
+              "horaires_valides": true,
+              "codes_promo_uniques": true,
+              "texte_francais": true
+            },
+            "taux_caracteres_arabes": 0.0,
+            "score": "7/7",
+            "longueur_moyenne_legende": 132
+          },
+          "exemples": [
+            {
+              "day": "Lundi",
+              "platform": "instagram",
+              "format": "Reel",
+              "hook": "Vous ne connaissez pas encore notre plat signature ?",
+              "caption": "Découvrez notre plat signature en gros plan, un must-essentiel du menu @dar_tajine. #casablanca #restaurantmarocain",
+              "hashtags": [
+                "#casablanca",
+                "#restaurantmarocain",
+                "#boulevardmassiraalkhadra"
+              ]
+            },
+            {
+              "day": "Mardi",
+              "platform": "tiktok",
+              "format": "Vidéo courte",
+              "hook": "Nouvel An approche : vous êtes prêts ?",
+              "caption": "Prêt pour le Nouvel An ? @dar_tajine vous prépare un plat spécial pour cette occasion. #casablanca #restaurantmarocain",
+              "hashtags": [
+                "#casablanca",
+                "#restaurantmarocain",
+                "#boulevardmassiraalkhadra"
+              ]
+            }
+          ]
+        },
+        {
+          "agent": "Content Creator (AR)",
+          "duree_s": 187.13,
+          "erreur": null,
+          "methode": "regles (sortie LLM invalide)",
+          "qualite": {
+            "criteres": {
+              "7_jours_distincts": true,
+              "instagram_et_tiktok": true,
+              "legendes_differentes": true,
+              "hashtags_3_a_15": true,
+              "horaires_valides": true,
+              "codes_promo_uniques": true,
+              "texte_arabe_majoritaire": false
+            },
+            "taux_caracteres_arabes": 0.45,
+            "score": "6/7",
+            "longueur_moyenne_legende": 87
+          },
+          "exemples": [
+            {
+              "day": "Lundi",
+              "platform": "instagram",
+              "format": "Reel",
+              "hook": "هل جربتم طبقنا المميز؟",
+              "caption": "تعالوا اكتشفوه عند Dar Tajine (fictif)، Boulevard Massira Al Khadra (Casablanca).",
+              "hashtags": [
+                "#casablanca",
+                "#restaurantmarocain",
+                "#boulevardmassiraalkhadra",
+                "#foodmaroc",
+                "#professionnelsquartier"
+              ]
+            },
+            {
+              "day": "Mardi",
+              "platform": "tiktok",
+              "format": "Vidéo courte",
+              "hook": "استعدوا لـرأس السنة الميلادية",
+              "caption": "احتفلوا بهذه المناسبة عند Dar Tajine (fictif)، Boulevard Massira Al Khadra (Casablanca).",
+              "hashtags": [
+                "#casablanca",
+                "#restaurantmarocain",
+                "#boulevardmassiraalkhadra",
+                "#foodmaroc",
+                "#professionnelsquartier"
+              ]
+            }
+          ]
+        },
+        {
+          "agent": "Performance Checker",
+          "duree_s": 97.15,
+          "erreur": null,
+          "methode": "llm:ollama",
+          "recommandations": [
+            "Programmer au moins deux Reels sur TikTok la semaine prochaine pour maximiser la visibilité et l'engagement.",
+            "Utiliser régulièrement la niche des Professionnels du quartier pour maintenir la pertinence.",
+            "Prioriser les publications sur TikTok pour les retours de clients."
+          ]
+        }
+      ],
+      "synthese": "3/4 étapes produites par le LLM (les autres : règles de secours)"
+    }
+  ],
+  "analyses_reelles": [
+    {
+      "commerce": "Dar Tajine (fictif)",
+      "type": "Restaurant marocain",
+      "ville": "Casablanca",
+      "duree_totale_s": 19.78,
+      "precollecte_s": 140.29,
+      "precollecte_erreur": null,
+      "sous_3_min": true,
+      "statut": "terminé",
+      "parallelisme": {
+        "parallel": true,
+        "gain_s": 9.993,
+        "start_spread_s": 0.647,
+        "wall_s": 10.561,
+        "sum_s": 20.554
+      },
+      "agents": {
+        "geocode": {
+          "statut": "done",
+          "duree_s": 0.0,
+          "methode": "calcul (géocodage)",
+          "resume": "Position déjà connue",
+          "demo": null
+        },
+        "calendar": {
+          "statut": "done",
+          "duree_s": 5.231,
+          "methode": "calcul déterministe",
+          "resume": "3 occasions entre le 2026-12-22 et le 2027-01-11",
+          "demo": false
+        },
+        "competitor": {
+          "statut": "done",
+          "duree_s": 0.035,
+          "methode": "calcul déterministe",
+          "resume": "40 concurrents, le plus proche à 60 m",
+          "demo": false
+        },
+        "geo_zone": {
+          "statut": "done",
+          "duree_s": 0.018,
+          "methode": "calcul déterministe",
+          "resume": "150 lieux à moins de 1000 m ; profils : Employés de bureau, Étudiants et lycéens",
+          "demo": false
+        },
+        "performance": {
+          "statut": "done",
+          "duree_s": 0.004,
+          "methode": "calcul pandas",
+          "resume": "Instagram n'est pas connecté : analyse des performances non réalisée.",
+          "demo": null
+        },
+        "reputation": {
+          "statut": "done",
+          "duree_s": 5.354,
+          "methode": "règles",
+          "resume": "Aucune mention publique trouvée",
+          "demo": false
+        },
+        "trend": {
+          "statut": "done",
+          "duree_s": 9.915,
+          "methode": "LLM Groq",
+          "resume": "5 tendances, 8 sources",
+          "demo": false
+        },
+        "audience_discovery": {
+          "statut": "done",
+          "duree_s": 2.738,
+          "methode": "LLM Groq",
+          "resume": "Niche principale : Employés de bureau, pause déjeuner 12h-14h (85/100)",
+          "demo": null
+        },
+        "content_creator": {
+          "statut": "done",
+          "duree_s": 6.289,
+          "methode": "LLM Groq + règles (1 texte non sourcé remplacé)",
+          "resume": "7 publications, langue FR",
+          "demo": null
+        },
+        "validate": {
+          "statut": "done",
+          "duree_s": 0.0,
+          "methode": "contrôle de règles",
+          "resume": "Planning conforme : 7 jours, codes uniques",
+          "demo": null
+        }
+      },
+      "erreurs": [],
+      "niches": [
+        "Employés de bureau, pause déjeuner 12h-14h",
+        "Étudiants et lycéens, après les cours 16h-19h"
+      ],
+      "publications": 7,
+      "sources": [
+        "AlAdhan API (Umm al-Qura) + jours fériés nationaux (liste officielle)",
+        "OpenStreetMap (Overpass API)",
+        "Tavily (recherche web)"
+      ]
+    },
+    {
+      "commerce": "Salon Belle Rose (fictif)",
+      "type": "Salon de beauté",
+      "ville": "Rabat",
+      "duree_totale_s": 524.82,
+      "precollecte_s": 159.29,
+      "precollecte_erreur": null,
+      "sous_3_min": false,
+      "statut": "terminé",
+      "parallelisme": {
+        "parallel": true,
+        "gain_s": 3.028,
+        "start_spread_s": 0.437,
+        "wall_s": 5.049,
+        "sum_s": 8.077
+      },
+      "agents": {
+        "geocode": {
+          "statut": "done",
+          "duree_s": 0.0,
+          "methode": "calcul (géocodage)",
+          "resume": "Position déjà connue",
+          "demo": null
+        },
+        "calendar": {
+          "statut": "done",
+          "duree_s": 1.325,
+          "methode": "calcul déterministe",
+          "resume": "3 occasions entre le 2026-12-22 et le 2027-01-11",
+          "demo": false
+        },
+        "competitor": {
+          "statut": "done",
+          "duree_s": 0.019,
+          "methode": "calcul déterministe",
+          "resume": "6 concurrents, le plus proche à 150 m",
+          "demo": false
+        },
+        "geo_zone": {
+          "statut": "done",
+          "duree_s": 0.027,
+          "methode": "calcul déterministe",
+          "resume": "150 lieux à moins de 1000 m ; profils : Employés de bureau, Étudiants et lycéens",
+          "demo": false
+        },
+        "performance": {
+          "statut": "done",
+          "duree_s": 0.001,
+          "methode": "calcul pandas",
+          "resume": "Instagram n'est pas connecté : analyse des performances non réalisée.",
+          "demo": null
+        },
+        "reputation": {
+          "statut": "done",
+          "duree_s": 2.092,
+          "methode": "règles",
+          "resume": "Aucune mention publique trouvée",
+          "demo": false
+        },
+        "trend": {
+          "statut": "done",
+          "duree_s": 4.613,
+          "methode": "LLM Groq",
+          "resume": "6 tendances, 10 sources",
+          "demo": false
+        },
+        "audience_discovery": {
+          "statut": "done",
+          "duree_s": 2.053,
+          "methode": "LLM Groq",
+          "resume": "Niche principale : Employés de bureau, pause déjeuner et samedi (85/100)",
+          "demo": null
+        },
+        "content_creator": {
+          "statut": "done",
+          "duree_s": 517.553,
+          "methode": "LLM Ollama + règles (4 textes non sourcés remplacés)",
+          "resume": "7 publications, langue FR",
+          "demo": null
+        },
+        "validate": {
+          "statut": "done",
+          "duree_s": 0.001,
+          "methode": "contrôle de règles",
+          "resume": "Planning conforme : 7 jours, codes uniques",
+          "demo": null
+        }
+      },
+      "erreurs": [],
+      "niches": [
+        "Employés de bureau, pause déjeuner et samedi",
+        "Étudiants et lycéens, après les cours 16h-19h"
+      ],
+      "publications": 7,
+      "sources": [
+        "AlAdhan API (Umm al-Qura) + jours fériés nationaux (liste officielle)",
+        "OpenStreetMap (Overpass API)",
+        "Tavily (recherche web)"
+      ]
+    },
+    {
+      "commerce": "Atlas Fitness (fictif)",
+      "type": "Salle de sport",
+      "ville": "Marrakech",
+      "duree_totale_s": 14.94,
+      "precollecte_s": 49.11,
+      "precollecte_erreur": null,
+      "sous_3_min": true,
+      "statut": "terminé",
+      "parallelisme": {
+        "parallel": true,
+        "gain_s": 4.141,
+        "start_spread_s": 0.507,
+        "wall_s": 7.314,
+        "sum_s": 11.455
+      },
+      "agents": {
+        "geocode": {
+          "statut": "done",
+          "duree_s": 0.003,
+          "methode": "calcul (géocodage)",
+          "resume": "Position déjà connue",
+          "demo": null
+        },
+        "calendar": {
+          "statut": "done",
+          "duree_s": 1.523,
+          "methode": "calcul déterministe",
+          "resume": "3 occasions entre le 2026-12-22 et le 2027-01-11",
+          "demo": false
+        },
+        "competitor": {
+          "statut": "done",
+          "duree_s": 0.031,
+          "methode": "calcul déterministe",
+          "resume": "2 concurrents, le plus proche à 137 m",
+          "demo": false
+        },
+        "geo_zone": {
+          "statut": "done",
+          "duree_s": 0.015,
+          "methode": "calcul déterministe",
+          "resume": "150 lieux à moins de 1000 m ; profils : Touristes et voyageurs d'affaires, Employés de bureau",
+          "demo": false
+        },
+        "performance": {
+          "statut": "done",
+          "duree_s": 0.002,
+          "methode": "calcul pandas",
+          "resume": "Instagram n'est pas connecté : analyse des performances non réalisée.",
+          "demo": null
+        },
+        "reputation": {
+          "statut": "done",
+          "duree_s": 3.077,
+          "methode": "règles",
+          "resume": "Aucune mention publique trouvée",
+          "demo": false
+        },
+        "trend": {
+          "statut": "done",
+          "duree_s": 6.807,
+          "methode": "LLM Groq",
+          "resume": "6 tendances, 10 sources",
+          "demo": false
+        },
+        "audience_discovery": {
+          "statut": "done",
+          "duree_s": 2.125,
+          "methode": "LLM Groq",
+          "resume": "Niche principale : Touristes et voyageurs d'affaires, fin d'après-midi et soirée (85/100)",
+          "demo": null
+        },
+        "content_creator": {
+          "statut": "done",
+          "duree_s": 5.407,
+          "methode": "LLM Groq",
+          "resume": "7 publications, langue FR",
+          "demo": null
+        },
+        "validate": {
+          "statut": "done",
+          "duree_s": 0.0,
+          "methode": "contrôle de règles",
+          "resume": "Planning conforme : 7 jours, codes uniques",
+          "demo": null
+        }
+      },
+      "erreurs": [],
+      "niches": [
+        "Touristes et voyageurs d'affaires, fin d'après-midi et soirée",
+        "Employés de bureau, après le travail 18h-20h"
+      ],
+      "publications": 7,
+      "sources": [
+        "AlAdhan API (Umm al-Qura) + jours fériés nationaux (liste officielle)",
+        "OpenStreetMap (Overpass API)",
+        "Tavily (recherche web)"
+      ]
+    }
+  ]
+}

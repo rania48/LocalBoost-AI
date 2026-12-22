@@ -19,4 +19,4 @@ call npx playwright install chromium
 cd ..
 echo.
 echo Installation terminee. Lancez demarrer.bat
-pause
+if not defined LB_NOPAUSE pause

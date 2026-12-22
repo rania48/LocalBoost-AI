@@ -90,6 +90,8 @@ async def part_a() -> list[dict]:
     rows = []
 
     async def check(name, coro, detail_fn, needs=None):
+        if callable(coro) and not hasattr(coro, "send"):
+            coro = coro() if (needs is None or needs) else None
         if needs is not None and not needs:
             rows.append({"service": name, "statut": "non configuré", "duree_s": None, "detail": "clé absente dans .env"})
             log(f"A  {name:<26} non configuré (clé absente)")
@@ -111,12 +113,12 @@ async def part_a() -> list[dict]:
     today = date.today()
     await check("AlAdhan (calendrier hégirien)", web.hijri_month(today.year, today.month),
                 lambda r: f"{len(r)} jours reçus")
-    await check("Tavily (recherche web)", web.tavily_search("restaurant marocain Casablanca tendances", 3),
+    await check("Tavily (recherche web)", lambda: web.tavily_search("restaurant marocain Casablanca tendances", 3),
                 lambda r: f"{len(r)} résultats", needs=S.tavily_api_key)
     sys_prompt = 'Réponds par un JSON {"ok": true, "langue": "fr"}.'
-    await check(f"Gemini ({S.gemini_model})", llm._gemini(sys_prompt, "test"), lambda r: r[:60].replace("\n", " "),
+    await check(f"Gemini ({S.gemini_model})", lambda: llm._gemini(sys_prompt, "test"), lambda r: r[:60].replace("\n", " "),
                 needs=S.gemini_api_key)
-    await check(f"Groq ({S.groq_model})", llm._groq(sys_prompt, "test"), lambda r: r[:60].replace("\n", " "),
+    await check(f"Groq ({S.groq_model})", lambda: llm._groq(sys_prompt, "test"), lambda r: r[:60].replace("\n", " "),
                 needs=S.groq_api_key)
 
     async def tags():
@@ -138,10 +140,12 @@ AR = re.compile(r"[\u0600-\u06FF]")
 FR_WORDS = re.compile(r"\b(le|la|les|des|du|et|pour|avec|votre|vous|nous|une|un)\b", re.I)
 
 
-def quality_plan(plan: dict, language: str) -> dict:
+def quality_plan(plan: dict, language: str, business: dict | None = None) -> dict:
     posts = plan["posts"]
     caps = [p["caption"] for p in posts]
     text = " ".join(caps)
+    for proper in ([business["name"], business["address"], business["city"]] if business else []):
+        text = text.replace(proper, " ")  # noms propres en lettres latines exclus du taux de texte arabe
     letters = [c for c in text if c.isalpha()]
     ar_ratio = round(sum(1 for c in letters if AR.match(c)) / max(1, len(letters)), 2)
     checks = {
@@ -165,6 +169,8 @@ async def part_b(models: list[str]) -> list[dict]:
     from app.connectors import demo
     from app.schemas.agents import BusinessIn, NicheItem
     gen_models = [m for m in models if "embed" not in m.lower()]
+    if "--tous-modeles" not in sys.argv and S.ollama_model:   # par défaut : seulement le modèle configuré dans .env
+        gen_models = [m for m in gen_models if m == S.ollama_model or m == S.ollama_model + ":latest"]
     if not gen_models:
         log("B  aucun modèle Ollama génératif installé : partie ignorée")
         return []
@@ -178,6 +184,7 @@ async def part_b(models: list[str]) -> list[dict]:
                  "calendar": {"occasions": [{"date": "2027-01-01", "name": "Nouvel An", "kind": "nationale", "idea": "menu spécial"}]},
                  "failed": []}
     S.llm_order, S.gemini_api_key, S.groq_api_key = "ollama", "", ""   # Ollama seul : aucun secours LLM caché
+    S.ollama_arabic = "llm"  # partie B : on mesure l'arabe réellement produit par le modèle local
     rows = []
     for model in gen_models:
         S.ollama_model = model
@@ -199,7 +206,7 @@ async def part_b(models: list[str]) -> list[dict]:
                     "methode": getattr(plan, "generator", None)}
             if plan:
                 d = plan.model_dump()
-                step["qualite"] = quality_plan(d, lang)
+                step["qualite"] = quality_plan(d, lang, BUSINESSES[0])
                 step["exemples"] = [{k: p[k] for k in ("day", "platform", "format", "hook", "caption", "hashtags")} for p in d["posts"][:2]]
                 dump(f"ollama_{re.sub(r'[^a-z0-9]+', '_', model.lower())}_planning_{lang}", d)
             row["etapes"].append(step)
@@ -227,6 +234,18 @@ async def part_c() -> list[dict]:
     rows = []
     for b in BUSINESSES:
         log(f"C  === {b['name']} ({b['service_type']}, {b['city']}) ===")
+        # Comme dans l'application : à l'enregistrement de la fiche, géolocalisation et pré-collecte OpenStreetMap en tâche de fond
+        from app.connectors import gateway
+        t_pre = time.perf_counter()
+        pre_err = None
+        try:
+            geo = await gateway.geocode(b["address"], b["city"])
+            b = {**b, "lat": geo["lat"], "lon": geo["lon"]}
+            await gateway.prefetch_area(geo["lat"], geo["lon"], b["service_type"])
+        except Exception as exc:  # noqa: BLE001
+            pre_err = f"{exc.__class__.__name__}: {getattr(exc, 'message', exc)}"
+        pre_s = round(time.perf_counter() - t_pre, 2)
+        log(f"C  pré-collecte (enregistrement de la fiche) : {pre_s} s {pre_err or ''}")
         t0 = time.perf_counter()
         events = []
         try:
@@ -246,6 +265,7 @@ async def part_c() -> list[dict]:
         dump(f"analyse_reelle_{b['id']}", {k: state.get(k) for k in
              ("business", "zone", "competitors", "reputation", "calendar", "trends", "performance", "niches", "plan", "errors", "timings")})
         rows.append({"commerce": b["name"], "type": b["service_type"], "ville": b["city"], "duree_totale_s": wall,
+                     "precollecte_s": pre_s, "precollecte_erreur": pre_err, "sous_3_min": wall <= 180,
                      "statut": "terminé" if plan else "sans planning", "parallelisme": graph.parallelism_proof(state.get("timings", {})),
                      "agents": agents, "erreurs": state.get("errors", []),
                      "niches": [n["label"] for n in state.get("niches") or []], "publications": len(plan.get("posts", [])),
@@ -277,7 +297,8 @@ def write_report(info, a_rows, b_rows, c_rows) -> None:
         if "agents" not in r:
             md += [f"- {r['commerce']} : échec ({r.get('erreur')})"]
             continue
-        md += [f"### {r['commerce']} — {r['type']}, {r['ville']} — {r['statut']} en {r['duree_totale_s']} s",
+        md += [f"### {r['commerce']} — {r['type']}, {r['ville']} — {r['statut']} en {r['duree_totale_s']} s "
+               f"({'moins' if r.get('sous_3_min') else 'plus'} de 3 min ; pré-collecte à l'enregistrement : {r.get('precollecte_s')} s)",
                f"Parallélisme mesuré : {r['parallelisme']}  ", f"Sources : {', '.join(r['sources']) or '—'}  ",
                f"Niches : {', '.join(r['niches']) or '—'} ; publications : {r['publications']}", "",
                "| Agent | Statut | Durée (s) | Méthode | Résumé |", "|---|---|---|---|---|"]
@@ -306,11 +327,13 @@ async def main() -> None:
             log(f"B  Ollama injoignable : {exc!r}")
     saved = (S.llm_order, S.gemini_api_key, S.groq_api_key, S.ollama_model)
     if "--sans-ollama" not in args:
+        S.ollama_model = S.ollama_model or next((m for m in models if "embed" not in m), "")
         try:
             b_rows = await part_b(models)
         except Exception:
             log("B  erreur inattendue :\n" + traceback.format_exc())
     S.llm_order, S.gemini_api_key, S.groq_api_key, S.ollama_model = saved
+    S.ollama_arabic = os.environ.get("OLLAMA_ARABIC", "regles").lower()
     if not S.ollama_model and any("embed" not in m for m in models):
         S.ollama_model = next(m for m in models if "embed" not in m)   # modèle installé utilisé pour la partie C
     if "--ollama-seulement" not in args:
